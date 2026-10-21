@@ -1,0 +1,13 @@
+/-
+# ac-classical — the classical model of the AC DSL
+
+Systems computing with probability: specifications written in ac-lang, read in the Kleisli category
+of `PMF` (`model ACClassical.KlPMF`).
+
+| Module | Contents |
+|---|---|
+| `ACClassical.KlPMF` | the model: types and Markov kernels; every type a register, every finite one drawn uniformly |
+| `ACClassical.Eff` | classical code there is the `PMF` computation it describes (`kernel_res_step`) |
+-/
+import ACClassical.KlPMF
+import ACClassical.Eff

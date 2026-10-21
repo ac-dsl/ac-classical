@@ -1,0 +1,20 @@
+name = "ACClassical"
+defaultTargets = ["ACClassical"]
+testDriver = "ACClassicalTest"
+
+# Local development: share ac-core's built dependencies (Mathlib) instead of rebuilding them.
+# Drop this line once ac-lang is required from git.
+packagesDir = "../ac-core/.lake/packages"
+
+# The classical model of the AC DSL: the Kleisli category of `PMF`, and what classical code means
+# there. Specifications are written in ac-lang; this package gives them their classical meaning.
+[[require]]
+name = "ACLang"
+path = "../ac-lang"
+
+[[lean_lib]]
+name = "ACClassical"
+
+# Every test, built by `lake test`.
+[[lean_lib]]
+name = "ACClassicalTest"
