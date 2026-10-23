@@ -9,7 +9,16 @@ meets it, and what is pending.
 
 The classical model `ACClassical.KlPMF`: types and Markov kernels, an `AC.Model` (every type a
 register, every finite one drawn uniformly), and the `Eff` reading (`kernel_res_step`: classical
-code is the `PMF` computation it describes). No cost model and no VCVio yet.
+code is the `PMF` computation it describes), and the `Run` reading of converters (K3).
+
+**The VCVio cost model** (`ACClassical.VCVio`, its own root: importing the model does not load
+VCVio). `vcvQueries`: a distinguisher is within `q` when it accepts every world as some VCVio
+program asking at most `q` questions does; coins are free. The classes are inhabited
+(`denDist_mem`: a program's distinguisher accepts as the program does, `obs_denDist`). Converters
+*presented* by VCVio code (`Pres`) are absorbed into programs (`accept_glue`), multiplying questions
+(`overhead_vcv`); generated converters and resources, relays, `id`, halves and stacks are presented
+(`presWithin_*`, `resPres_*`, all `@[overhead]`), so `#strength … in vcvQueries` owes no overhead on
+ac-lang's specifications (`ACClassicalTest/VCVio/Strength.lean`).
 
 ## Constraints (do not relitigate)
 
@@ -20,11 +29,19 @@ code is the `PMF` computation it describes). No cost model and no VCVio yet.
   (`../ac-lang/plans/vcvio-cost.md`).
 - **Security in ac-core's terms only**: any bound this package proves is stated as an ac-core
   ε-2-cell against a class (`../ac-lang/plans/security-is-core.md`).
+- **No numeric bound on a computational assumption in a query model** (user, 2026-10-23). VCVio
+  charges only for queries: pure Lean code is free, so a distinguisher brute-forces a discrete
+  logarithm (or inverts a PRG) with two queries. A discharge `Secure (vcvQueries.cls q) X id Y id
+  (f q)` of such an assumption with `f q < 1` is *false*, and must never be stated, assumed, or
+  taken as a hypothesis. What is true: a reduction's bound (the advantage of an explicit
+  distinguisher built from the given one), and bounds against query-bounded programs where the
+  secret sits behind an oracle (a random oracle). Bits of security for a computational claim are
+  read *relative to* a declared estimate of the best attack (ac-lang `@[conjecture]`, display only).
 
 ## Pending
 
-- **VCVio**: denotation bridge, cost models, overheads, assumption discharges —
-  `../ac-lang/plans/vcvio-cost.md`, subtasks 2–9. The dependency landed (subtask 1, 2026-10-23):
+- **VCVio**: `../ac-lang/plans/vcvio-cost.md`. Subtasks 1–6 landed (2026-10-23; the design
+  differs from the plan where noted there). The dependency (subtask 1):
   VCVio `v4.34.0` (`98dc108`) with PolyFun and cslib, copied built from `../AC_DSL/.lake/packages`
   into the shared `packagesDir` (same Mathlib `5ed2965`, same shared revisions). Clean
   `./build.sh test`: 23 s before, 29 s after (the VCVio modules imported are replayed, not

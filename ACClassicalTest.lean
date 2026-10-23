@@ -6,3 +6,4 @@
 import ACClassical
 import ACClassicalTest.Resource
 import ACClassicalTest.VCVio
+import ACClassicalTest.VCVio.Strength

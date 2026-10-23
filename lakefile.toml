@@ -20,8 +20,10 @@ name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCV-io"
 rev = "v4.34.0"
 
+# The model (`ACClassical`) and the VCVio cost model (`ACClassical.VCVio`), each its own root.
 [[lean_lib]]
 name = "ACClassical"
+roots = ["ACClassical", "ACClassical.VCVio"]
 
 # Every test, built by `lake test`.
 [[lean_lib]]
