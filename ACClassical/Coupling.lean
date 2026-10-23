@@ -94,6 +94,22 @@ theorem res_equiv_of_coupling' (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
   res_equiv_of_coupling i h i' h' PMF.pure κ (PMF.bind_pure _) (fun j q v => by simp [PMF.map, Function.comp_def])
     init fun j q v => by simpa using step j q v
 
+/-- The lemmas and definitions `fused_simp` computes with, named in full: a name quoted in a macro
+would carry its scopes, and `simp` would take it as a term, not as a declaration's equations. -/
+def fusedSimpSet : Array Lean.Name := #[
+  ``CIface.Handler.besideStack, ``CIface.Handler.stack, ``CIface.Handler.mapPorts,
+  ``CIface.Handler.mapAsks, ``CIface.Handler.restrictL, ``Eff.mapAsks, ``Eff.mapAsks_map,
+  ``Eff.mapAsks_bind, ``Eff.ask_bind, ``Eff.interp, ``Eff.interp_map, ``Eff.interp_pure,
+  ``Eff.pure_eq, ``Eff.query, ``Eff.uniform, ``Vals.append, ``Vals.split, ``List.append_eq,
+  ``List.cons_append, ``List.nil_append, ``cast_eq, ``id_eq, ``Sum.map_inl, ``Sum.map_inr,
+  ``Sum.map_map, ``Prod.mk.eta, ``Function.comp_def, ``Functor.map_map, ``map_pure, ``bind_pure,
+  ``bind_pure_comp, ``pure_bind, ``toPMF_bind, ``toPMF_draw, ``toPMF_map, ``toPMF_pure',
+  ``PMF.bind_bind, ``PMF.bind_map, ``PMF.bind_pure, ``PMF.map, ``PMF.map_bind, ``PMF.pure_bind,
+  ``PMF.pure_map, ``Option.getD_none, ``Option.getD_some, ``Option.isNone_iff_eq_none,
+  ``Option.isSome_eq_false_iff, ``Option.isSome_none, ``Option.isSome_some, ``Option.map_none,
+  ``Option.map_some, ``Option.or_some, ``Bool.false_eq_true, ``Bool.not_eq_eq_eq_not,
+  ``Bool.not_true, ``Bool.or_false, ``Bool.or_true]
+
 /-- **`fused_simp [N.handler, …]`**: a fused handler's code at a port, computed in the classical
 model — its renamings, stacks and casts undone, the handlers `N.handler, …` unfolded, the `PMF`
 computation it describes normalised. What `res_equiv_of_coupling`'s equations are proved with. -/
@@ -102,16 +118,9 @@ syntax "fused_simp" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
 macro_rules
   | `(tactic| fused_simp $[[$ls,*]]?) => do
     let ls := ls.map (·.getElems) |>.getD #[]
-    `(tactic| simp only [CIface.Handler.besideStack, CIface.Handler.stack, CIface.Handler.mapPorts,
-      CIface.Handler.mapAsks, CIface.Handler.restrictL, Eff.mapAsks, Eff.mapAsks_map, Eff.mapAsks_bind, Eff.ask_bind,
-      Eff.interp, Eff.interp_map, Eff.interp_pure, Eff.pure_eq, Eff.query, Eff.uniform, Vals.append,
-      Vals.split, List.append_eq, List.cons_append, List.nil_append, ACLang.cast_defeq, cast_eq, id_eq,
-      Sum.map_inl, Sum.map_inr, Sum.map_map, Prod.mk.eta, Function.comp_def, Functor.map_map, map_pure,
-      bind_pure, bind_pure_comp, pure_bind, toPMF_bind, toPMF_draw, toPMF_map, toPMF_pure', PMF.bind_bind,
-      PMF.bind_map, PMF.bind_pure, PMF.map, PMF.map_bind, PMF.pure_bind, PMF.pure_map, Option.getD_none,
-      Option.getD_some, Option.isNone_iff_eq_none, Option.isSome_eq_false_iff, Option.isSome_none,
-      Option.isSome_some, Option.map_none, Option.map_some, Option.or_some, Bool.false_eq_true,
-      Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_false, Bool.or_true, reduceCtorEq, ↓reduceIte, $ls,*])
+    let ds : Array (Lean.TSyntax ``Lean.Parser.Tactic.simpLemma) ←
+      fusedSimpSet.mapM fun n => `(Lean.Parser.Tactic.simpLemma| $(Lean.mkIdent n):ident)
+    `(tactic| simp only [$ds,*, ACLang.cast_defeq, reduceCtorEq, ↓reduceIte, $ls,*])
 
 open Lean Meta in
 /-- The variables of a discriminant `d` that its pattern `p` matches by a constructor: what a stuck
@@ -249,7 +258,8 @@ elab_rules : tactic
       (← ν.map headIdent |>.getD (pure #[]))
     evalTactic (← `(tactic| congr 1))
     evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
-    let init ← `(tactic| simp [Eff.stackInit, Vals.append, $[$is:ident],*, $[$hs:ident],*])
+    let st := #[mkIdent ``Eff.stackInit, mkIdent ``Vals.append]
+    let init ← `(tactic| simp [$[$st:ident],*, $[$is:ident],*, $[$hs:ident],*])
     match ν with
     | some ν =>
       evalTactic (← `(tactic| refine res_equiv_of_coupling _ _ _ _ $ν $κ ?_ ?_ ?_ ?_))
@@ -279,7 +289,22 @@ elab_rules : tactic
     evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
     evalTactic (← `(tactic| refine conv_equiv_of_map $f ?_ ?_))
     let [a, b] ← getGoals | throwError "couple_map: the map's equations"
-    setGoals [a]; evalTactic (← `(tactic| simp [Eff.stackInit, Vals.append, $[$is:ident],*]))
+    let st := #[mkIdent ``Eff.stackInit, mkIdent ``Vals.append]
+    setGoals [a]; evalTactic (← `(tactic| simp [$[$st:ident],*, $[$is:ident],*]))
     setGoals [b]; coupleSteps hs ns
+
+/-- **`by_coupling κ up to ν [N, …] with x …`** proves a perfectly secure claim, `c.statement`:
+security from the worlds' equality by the coupling (`couple`, `secure_of_equiv`), availability from
+the simulator against the blockers being the ideal's blocker, a stateless one (`couple_map`,
+`Secure.available_of_equiv`). What is left is the coupling's own mathematics. -/
+syntax withPosition("by_coupling " term:max (&" up" &" to " term:max)? " [" ident,* "]"
+  (" with" (ppSpace colGt ident)+)?) : tactic
+
+macro_rules
+  | `(tactic| by_coupling $κ $[up to $ν]? [$ids,*] $[with $xs*]?) =>
+    `(tactic| (refine AC.Secure.available_of_equiv (AC.secure_of_equiv _ ?_) ?_
+               rotate_left
+               · couple_map (fun _ => PUnit.unit) [$ids,*]
+               couple $κ $[up to $ν]? [$ids,*] $[with $xs*]?))
 
 end ACClassical.KlPMF
