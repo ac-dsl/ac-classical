@@ -65,31 +65,35 @@ theorem mem_cls_of_obs {D D' : Distinguisher P} {q : ℕ} (h : D' ∈ vcvQueries
 /-! ## What is presented -/
 
 /-- `R`, as a world, is presented by code asking at most `k` questions. (A predicate on the
-resource, so that `#strength` reads a sealed resource through its definition.) -/
-def ResPres (R : Resource P) (k : ℕ) : Prop := PresWithin R.toConv k
+resource, so that `#strength` reads a sealed resource through its definition; a structure, so that
+no fact about `PresWithin` unifies with it by unfolding.) -/
+structure ResPres (R : Resource P) (k : ℕ) : Prop where
+  pres : PresWithin R.toConv k
 
 @[overhead] theorem presWithin_toConv {R : Resource P} {k : ℕ} (h : ResPres R k) :
-    PresWithin R.toConv k := h
+    PresWithin R.toConv k := h.pres
 
 /-- A generated resource asks nothing. -/
 @[overhead] theorem resPres_res {O : CIface KlPMF} {Ts : List (RegTy KlPMF)}
     (init : Eff (CIface.empty (C := KlPMF)) (Vals Ts)) (h : CIface.Handler CIface.empty O Ts) :
     ResPres (CIface.Handler.res init h) 0 := by
-  refine ⟨presRes init h, fun j q v => ?_⟩
+  refine ⟨⟨presRes init h, fun j q v => ?_⟩⟩
   exact isQueryBoundP_liftComp _ 0
 
 /-- A resource on the classical sum of faces, read on the core's sum (`CIface.unsum`: a generated
 resource), asks what it asks. -/
 @[overhead] theorem resPres_unsum {I J : CIface KlPMF} {R : Resource (I.sum J).iface} {k : ℕ}
     (h : ResPres R k) : ResPres (CIface.unsum R) k := by
-  obtain ⟨p, hk⟩ := h
-  refine ⟨{ τ := p.τ, enc := p.enc, init := p.init
-            impl := fun | .inl i, q, t => p.impl (.inl i) q t | .inr j, q, t => p.impl (.inr j) q t
-            init_eq := p.init_eq
-            run_eq := fun R' j q t s => by
-              rcases j with i | j
-              exacts [p.run_eq R' (.inl i) q t s, p.run_eq R' (.inr j) q t s] },
-    fun j q t => ?_⟩
+  constructor
+  obtain ⟨p, hk⟩ := h.pres
+  let p' : Pres (CIface.unsum R).toConv :=
+    { τ := p.τ, enc := p.enc, init := p.init
+      impl := fun | .inl i, q, t => p.impl (.inl i) q t | .inr j, q, t => p.impl (.inr j) q t
+      init_eq := p.init_eq
+      run_eq := fun R' j q t s => by
+        rcases j with i | j
+        exacts [p.run_eq R' (.inl i) q t s, p.run_eq R' (.inr j) q t s] }
+  refine ⟨p', fun j q t => ?_⟩
   rcases j with i | j
   exacts [hk (.inl i) q t, hk (.inr j) q t]
 

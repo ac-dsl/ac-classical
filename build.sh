@@ -7,5 +7,6 @@ if grep -rnE "set_option +maxHeartbeats +0" --include='*.lean' ACClassical ACCla
 fi
 if [ "$1" = test ]; then shift; set -- test "$@"; else set -- build "$@"; fi
 out=$(timeout 1800 lake "$@" 2>&1); status=$?
-printf '%s\n' "$out" | grep -v "^✔\|^⣿\|^trace:\|Building\|^info: \[\|^ *\[apply\]\|^Hint\|^Note: This linter\|^$" | head -"${LINES_MAX:-80}"
+printf '%s\n' "$out" | grep -v "^✔\|^⣿\|^trace:\|Building\|^info: \[\|^ *\[apply\]\|^Hint\|^Note: This linter\|^$" |
+  grep -v "^warning: \(VCVio\|ToMathlib\|PolyFun\)/\|Replayed" | head -"${LINES_MAX:-80}"
 exit $status
