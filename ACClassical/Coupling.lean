@@ -253,8 +253,8 @@ elab_rules : tactic
     let ids := ids.getElems
     let ns := (xs.getD #[]).toList.map (·.getId)
     fuseBoth (← generatedOf ids [``AC.Converter, ``AC.Resource])
-    let is ← generatedOf ids [``ACLang.Eff] false
-    let hs := (← generatedOf ids [``ACLang.CIface.Handler] false) ++ (← headIdent κ) ++
+    let is ← generatedOf ids [``ACLang.Eff] false true
+    let hs := (← generatedOf ids [``ACLang.CIface.Handler] false true) ++ (← headIdent κ) ++
       (← ν.map headIdent |>.getD (pure #[]))
     evalTactic (← `(tactic| congr 1))
     evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
@@ -285,8 +285,8 @@ elab_rules : tactic
     let ids := ids.getElems
     let ns := (xs.getD #[]).toList.map (·.getId)
     fuseBoth (← generatedOf ids [``AC.Converter, ``AC.Resource])
-    let is ← generatedOf ids [``ACLang.Eff] false
-    let hs ← generatedOf ids [``ACLang.CIface.Handler] false
+    let is ← generatedOf ids [``ACLang.Eff] false true
+    let hs ← generatedOf ids [``ACLang.CIface.Handler] false true
     evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
     evalTactic (← `(tactic| refine conv_equiv_of_map $f ?_ ?_))
     let [a, b] ← getGoals | throwError "couple_map: the map's equations"
