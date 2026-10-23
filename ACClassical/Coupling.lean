@@ -264,16 +264,17 @@ elab_rules : tactic
     | some ν =>
       evalTactic (← `(tactic| refine res_equiv_of_coupling _ _ _ _ $ν $κ ?_ ?_ ?_ ?_))
       let [a, b, c, d] ← getGoals | throwError "couple: the coupling's equations"
-      setGoals [a]; evalTactic init
+      setGoals [a]; evalTactic (← `(tactic| try ($init:tactic))); let ra ← getGoals
       setGoals [b]; coupleSteps hs ns; let rb ← getGoals
-      setGoals [c]; evalTactic init
+      setGoals [c]; evalTactic (← `(tactic| try ($init:tactic))); let rc ← getGoals
       setGoals [d]; coupleSteps hs ns; let rd ← getGoals
-      setGoals (rb ++ rd)
+      setGoals (ra ++ rb ++ rc ++ rd)
     | none =>
       evalTactic (← `(tactic| refine res_equiv_of_coupling' _ _ _ _ $κ ?_ ?_))
       let [a, b] ← getGoals | throwError "couple: the coupling's equations"
-      setGoals [a]; evalTactic init
-      setGoals [b]; coupleSteps hs ns
+      setGoals [a]; evalTactic (← `(tactic| try ($init:tactic))); let ra ← getGoals
+      setGoals [b]; coupleSteps hs ns; let rb ← getGoals
+      setGoals (ra ++ rb)
 
 /-- **`couple_map f [N, …] (with x …)?`** proves two classical converters equal, `C ≈ C'`, by the map
 `f` from `C`'s state to `C'`'s (`conv_equiv_of_map`): both fused, the equations computed. -/
@@ -290,8 +291,9 @@ elab_rules : tactic
     evalTactic (← `(tactic| refine conv_equiv_of_map $f ?_ ?_))
     let [a, b] ← getGoals | throwError "couple_map: the map's equations"
     let st := #[mkIdent ``Eff.stackInit, mkIdent ``Vals.append]
-    setGoals [a]; evalTactic (← `(tactic| simp [$[$st:ident],*, $[$is:ident],*]))
-    setGoals [b]; coupleSteps hs ns
+    setGoals [a]; evalTactic (← `(tactic| try simp [$[$st:ident],*, $[$is:ident],*])); let ra ← getGoals
+    setGoals [b]; coupleSteps hs ns; let rb ← getGoals
+    setGoals (ra ++ rb)
 
 /-- **`by_coupling κ up to ν [N, …] with x …`** proves a perfectly secure claim, `c.statement`:
 security from the worlds' equality by the coupling (`couple`, `secure_of_equiv`), availability from
