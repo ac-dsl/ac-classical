@@ -12,6 +12,11 @@ packagesDir = "../ac-core/.lake/packages"
 name = "ACLang"
 path = "../ac-lang"
 
+# Proofs on the stack: simulations up to an invariant, fused worlds (`ACClassical.Coupling`).
+[[require]]
+name = "ACHelpers"
+path = "../ac-helpers"
+
 # The classical cost model: distinguishers written as VCVio programs (`ACClassical.VCVio`). Its
 # tag `v4.34.0` is built on the stack's Mathlib. Only modules importing `ACClassical.VCVio.*` build
 # it; the bare model does not.
