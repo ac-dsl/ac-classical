@@ -39,15 +39,16 @@ code is the `PMF` computation it describes). No cost model and no VCVio yet.
     a deterministic step to one `det`, closed by `rfl`. Candidate to move here.
   - *Leaves must be reducible* (K2): `kernel_det`, `PMF.pure_bind` and the `det` lemmas fail silently
     when a type mentions the state of a semireducible definition. Document it with K1.
-  - *No reading of a classical converter* (K3). `kernel_res_step` covers a generated resource;
-    nothing read `run R (h.answer j)` for a generated converter against an arbitrary resource `R`,
-    which every generated world is made of. Prototyped in `../ac-otp/ACOtp/Lang.lean`
-    (§ Toward a proof): `runE` and `kernel_run_answer` by induction on `Eff` (~70 lines), with the
-    morphism-level forms `run_answer`, `close_answer`, `close_init` (~160 in all, 11k heartbeats).
-    Move it here, with `res_step`/`res_init` and their `Run.lean` tactics (K1).
+  - *No reading of a classical converter* (K3). **Landed** (2026-10-23, `623e955`):
+    `ACClassical/Run.lean`, `runE` and `kernel_run_answer` with `run_answer`, `res_step`,
+    `res_init`, `close_init`, `close_answer`, and `runE_ask` (result type free, so it matches
+    generated code). The `Run.lean` tactics (K1) stay in ac-otp.
   - *Register carriers block `simp`* (ac-otp L4): `PMF.pure_map`, `PMF.pure_bind`,
     `kernel_ofKernel` and `cast_eq` do not fire on values typed by `(reg KlPMF X).carrier` and need
     `erw`. Find why (the register instance chain from `Classical`/`CanHold`?) and fix it here.
+    *(2026-10-23: the end-to-end proof of the pad, ac-otp `Lang.lean`, needed no `erw`; the misses
+    are more likely `simp` lemmas whose type indices are projections, as ac-lang's `AGENTS.md`
+    records for `runE_query`. Not investigated further.)*
 
 ## Checking work
 

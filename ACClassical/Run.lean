@@ -29,6 +29,16 @@ def runE {α : Type} : Eff I α → R.State → PMF (α × R.State)
 @[simp] theorem runE_pure {α : Type} (a : α) (s : R.State) :
     runE R (pure a : Eff I α) s = PMF.pure (a, s) := rfl
 
+/-- A question, asked: `R`'s step, then the rest. Stated with the result type free, so that it
+matches code whose answer type is written out (`show Eff _ G from …`), as generated code's is. -/
+theorem runE_ask {α : Type} (i : I.Port) (q : I.Q i) (k : I.A i → Eff I α) (s : R.State) :
+    runE R (Eff.ask i q k) s =
+      (kernel (R.step i) ((q, s) : (_ ⊗ _ : KlPMF))).bind fun p => runE R (k p.1) p.2 := rfl
+
+/-- Code that is done, as the constructor. -/
+@[simp] theorem runE_pure_ctor {α : Type} (a : α) (s : R.State) :
+    runE R (Eff.pure a : Eff I α) s = PMF.pure (a, s) := rfl
+
 @[simp] theorem runE_bind {α β : Type} (c : Eff I α) (f : α → Eff I β) (s : R.State) :
     runE R (c >>= f) s = (runE R c s).bind fun p => runE R (f p.1) p.2 := by
   induction c generalizing s with
