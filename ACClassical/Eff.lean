@@ -63,6 +63,14 @@ def toPMF {α : Type} : Eff (CIface.empty (C := KlPMF)) α → PMF α
     toPMF (Eff.uniform (I := CIface.empty) X) = PMF.uniformOfFintype X := by
   simp [Eff.uniform, PMF.bind_pure]
 
+/-- Code asking nothing, lifted to code asking nothing, is the same computation. -/
+@[simp] theorem toPMF_lift {α : Type} (c : Eff (CIface.empty (C := KlPMF)) α) :
+    toPMF (Eff.lift (I := CIface.empty) c) = toPMF c := by
+  induction c with
+  | pure a => rfl
+  | draw X k ih => simp only [Eff.lift, toPMF_draw, ih]
+  | ask i _ _ => exact i.elim
+
 /-- Reading every register of the state, in the classical model: the branch for the values held. -/
 theorem kernel_readVals {P : Interface KlPMF} [IsEmpty P.Port] {B : KlPMF} :
     (Ts : List (RegTy KlPMF)) → (k : Vals Ts → Prog P (𝟙_ KlPMF) B) → (v : Vals Ts) →

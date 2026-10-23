@@ -89,6 +89,20 @@ theorem evalDist_bind_congr_support {β : Type} {mx : ProbComp β} {f g : β →
   evalDist_ext_bool fun b => probOutput_bind_congr fun x hx => by
     rw [← evalDist_apply_singleton, ← evalDist_apply_singleton, h x hx]
 
+/-- Two bit-valued computations with the same distribution, as `PMF`s, have the same measure. -/
+theorem evalDist_eq_of_toPMF {A B : ProbComp Bool} (h : toPMF A = toPMF B) : 𝒟[A] = 𝒟[B] :=
+  evalDist_ext_bool fun b => by
+    rw [← evalDist_apply_singleton, ← evalDist_apply_singleton, evalDist_singleton,
+      evalDist_singleton, h]
+
+/-- VCVio's uniform sample is the uniform distribution. -/
+theorem toPMF_uniformSample (X : Type) [SampleableType X] [Fintype X] [Nonempty X] :
+    toPMF ($ᵗ X) = PMF.uniformOfFintype X := by
+  let : MeasurableSpace X := ⊤
+  ext x
+  rw [← evalDist_singleton, evalDist_apply_singleton, probOutput_uniformSample,
+    PMF.uniformOfFintype_apply]
+
 /-! ## Simulations -/
 
 /-- A **simulation** of the game `R` by `S`: a map of memories commuting with every step. -/
