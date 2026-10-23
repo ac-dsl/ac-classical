@@ -32,6 +32,23 @@ code is the `PMF` computation it describes). No cost model and no VCVio yet.
   Mathlib, with the ac-lang instances in a second file. Decide with the user together with
   `vcvio-cost.md`'s question 2 (where VCVio lives).
 
+- **From ac-otp** (2026-10-22; `../ac-otp/AGENTS.md`, findings K1–K3):
+  - *A morphism-level normal form* (K1). Only kernel-level `simp` lemmas exist. ac-otp's
+    `Run.lean` §det (~80 lines: structure maps and whiskerings as `det`, `det`/`ofKernel`
+    composition, `unifK` as an `ofKernel`, `det_ext`, `ofKernel_ext`, the `det_norm` tactic) collapses
+    a deterministic step to one `det`, closed by `rfl`. Candidate to move here.
+  - *Leaves must be reducible* (K2): `kernel_det`, `PMF.pure_bind` and the `det` lemmas fail silently
+    when a type mentions the state of a semireducible definition. Document it with K1.
+  - *No reading of a classical converter* (K3). `kernel_res_step` covers a generated resource;
+    nothing read `run R (h.answer j)` for a generated converter against an arbitrary resource `R`,
+    which every generated world is made of. Prototyped in `../ac-otp/ACOtp/Lang.lean`
+    (§ Toward a proof): `runE` and `kernel_run_answer` by induction on `Eff` (~70 lines), with the
+    morphism-level forms `run_answer`, `close_answer`, `close_init` (~160 in all, 11k heartbeats).
+    Move it here, with `res_step`/`res_init` and their `Run.lean` tactics (K1).
+  - *Register carriers block `simp`* (ac-otp L4): `PMF.pure_map`, `PMF.pure_bind`,
+    `kernel_ofKernel` and `cast_eq` do not fire on values typed by `(reg KlPMF X).carrier` and need
+    `erw`. Find why (the register instance chain from `Classical`/`CanHold`?) and fix it here.
+
 ## Checking work
 
 `./build.sh test` (exits non-zero on failure), then `../ac-core/scripts/stack.sh`.
