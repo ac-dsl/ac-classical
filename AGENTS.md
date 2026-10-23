@@ -23,9 +23,12 @@ code is the `PMF` computation it describes). No cost model and no VCVio yet.
 
 ## Pending
 
-- **VCVio**: dependency, denotation bridge, cost models, overheads, assumption discharges —
-  `../ac-lang/plans/vcvio-cost.md`, subtasks 1–9. Record the clean build time before and after
-  adding VCVio here.
+- **VCVio**: denotation bridge, cost models, overheads, assumption discharges —
+  `../ac-lang/plans/vcvio-cost.md`, subtasks 2–9. The dependency landed (subtask 1, 2026-10-23):
+  VCVio `v4.34.0` (`98dc108`) with PolyFun and cslib, copied built from `../AC_DSL/.lake/packages`
+  into the shared `packagesDir` (same Mathlib `5ed2965`, same shared revisions). Clean
+  `./build.sh test`: 23 s before, 29 s after (the VCVio modules imported are replayed, not
+  rebuilt). A fresh checkout builds VCVio once, for every package.
 - **The bare model depends on the language** (ac-otp finding): `ACClassical/KlPMF.lean` imports
   `ACLang.Target.Classical` for the `Uniform`/`Classical`/`CanHold` instances, so anything that
   wants only the model builds ac-lang. Possible fix: the model in a file importing only `AC` and

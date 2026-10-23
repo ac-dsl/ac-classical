@@ -12,6 +12,14 @@ packagesDir = "../ac-core/.lake/packages"
 name = "ACLang"
 path = "../ac-lang"
 
+# The classical cost model: distinguishers written as VCVio programs (`ACClassical.VCVio`). Its
+# tag `v4.34.0` is built on the stack's Mathlib. Only modules importing `ACClassical.VCVio.*` build
+# it; the bare model does not.
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCV-io"
+rev = "v4.34.0"
+
 [[lean_lib]]
 name = "ACClassical"
 

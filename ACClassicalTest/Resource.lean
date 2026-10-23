@@ -54,7 +54,6 @@ example (b : Bool) (k : Fin 3) :
       PMF.pure (b, (b, ((if k = 2 then 2 else k + 1), ()))) := by
   refine (kernel_res_step COIN.init COIN.handler (.inl .Look) () (b, (k, ()))).trans ?_
   simp [COIN.handler, PMF.pure_bind]
-  rfl
 
 unseal WIRE.res WIRE.handler in
 /-- Bob takes the first item of a nonempty inbox. -/
@@ -63,7 +62,6 @@ example (w : List Nat) (x : Nat) (xs : List Nat) :
       PMF.pure (some x, (w, (xs, ()))) := by
   refine (kernel_res_step (WIRE.init Nat) (WIRE.handler Nat) (.inl (.inr .Take)) () (w, ((x :: xs), ()))).trans ?_
   simp [WIRE.handler, PMF.pure_bind]
-  rfl
 
 end ACClassicalTest.Resource
 
