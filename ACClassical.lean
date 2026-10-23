@@ -8,6 +8,8 @@ of `PMF` (`model ACClassical.KlPMF`).
 |---|---|
 | `ACClassical.KlPMF` | the model: types and Markov kernels; every type a register, every finite one drawn uniformly |
 | `ACClassical.Eff` | classical code there is the `PMF` computation it describes (`kernel_res_step`) |
+| `ACClassical.Run` | a classical converter, run against a resource, is its code run against it (`kernel_run_answer`) |
 -/
 import ACClassical.KlPMF
 import ACClassical.Eff
+import ACClassical.Run
