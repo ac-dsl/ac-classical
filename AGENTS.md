@@ -8,8 +8,8 @@ meets it, and what is pending.
 ## State
 
 The classical model `ACClassical.KlPMF`: types and Markov kernels, an `AC.Model` (every type a
-register, every finite one drawn uniformly), and the `Eff` reading (`kernel_res_step`: classical
-code is the `PMF` computation it describes), and the `Run` reading of converters (K3).
+register, every finite one drawn uniformly), the `Eff` reading (`kernel_res_step`: classical code is
+the `PMF` computation it describes), and the `Run` reading of converters (K3).
 
 **The VCVio cost model** (`ACClassical.VCVio`, its own root: importing the model does not load
 VCVio). `vcvQueries`: a distinguisher is within `q` when it accepts every world as some VCVio
@@ -18,7 +18,12 @@ program asking at most `q` questions does; coins are free. The classes are inhab
 *presented* by VCVio code (`Pres`) are absorbed into programs (`accept_glue`), multiplying questions
 (`overhead_vcv`); generated converters and resources, relays, `id`, halves and stacks are presented
 (`presWithin_*`, `resPres_*`, all `@[overhead]`), so `#strength … in vcvQueries` owes no overhead on
-ac-lang's specifications (`ACClassicalTest/VCVio/Strength.lean`).
+ac-lang's specifications (`ACClassicalTest/VCVio/Strength.lean`). **Games**
+(`ACClassical.VCVio.Game`, ported from AC_DSL): VCVio games, identical until bad for games
+answering an interface (VCVio's own needs one uniform spec), simulations, resampling; a generated
+resource accepts a program as its game does (`accept_res`). This is where computational discharges
+are proved: `../ac-schnorr`'s `euf_vcv` (Schnorr's channel, 28 bits at 2^64 queries under a
+declared estimate) is the first.
 
 ## Constraints (do not relitigate)
 
@@ -40,8 +45,9 @@ ac-lang's specifications (`ACClassicalTest/VCVio/Strength.lean`).
 
 ## Pending
 
-- **VCVio**: `../ac-lang/plans/vcvio-cost.md`. Subtasks 1–6 landed (2026-10-23; the design
-  differs from the plan where noted there). The dependency (subtask 1):
+- **VCVio**: `../ac-lang/plans/vcvio-cost.md`, all subtasks landed (2026-10-23/24; the design
+  differs from the plan where noted there). Next, when an example needs them: per-port budgets
+  (ac-lang first), a weighted cost model. The dependency (subtask 1):
   VCVio `v4.34.0` (`98dc108`) with PolyFun and cslib, copied built from `../AC_DSL/.lake/packages`
   into the shared `packagesDir` (same Mathlib `5ed2965`, same shared revisions). Clean
   `./build.sh test`: 23 s before, 29 s after (the VCVio modules imported are replayed, not
