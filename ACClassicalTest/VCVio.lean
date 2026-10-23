@@ -32,3 +32,11 @@ open ACClassical.VCVio
 /-- info: 'ACClassical.VCVio.presWithin_conv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms presWithin_conv
+
+/-- info: 'ACClassical.VCVio.accept_res' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms accept_res
+
+/-- info: 'ACClassical.VCVio.adv_le_flag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms adv_le_flag
