@@ -25,6 +25,17 @@ resource accepts a program as its game does (`accept_res`). This is where comput
 are proved: `../ac-schnorr`'s `euf_vcv` (Schnorr's channel, 28 bits at 2^64 queries under a
 declared estimate) is the first.
 
+**Couplings** (`ACClassical.Coupling`, `../ac-lang/plans/fast-proofs.md` phase 3, 2026-10-24;
+Claude): two classical resources are equivalent when a kernel between their states commutes with
+their code, up to a normaliser (`res_equiv_of_coupling`, `res_equiv_of_coupling'`). With ac-helpers'
+fusion (so ac-classical requires ac-helpers, the stack's layout) this is a claim's proof: `couple κ
+up to ν [N, …]` (two worlds), `couple_map f [N, …]` (two converters, for availability), `by_coupling`
+(both, for `c.statement`). They fuse, apply the theorem, split ports (`split_port`) and the state where
+the code looks at it (`split_state`, from the `match` patterns), and compute with `fused_simp`; what
+is left is the coupling's own mathematics. The pad's claim (`../ac-otp/ACOtp/Lang.lean`): 45.4k
+heartbeats, three equations. *For ac-quantum:* the theorem is stated for `KlPMF`; abstract it over a
+class of models whose classical part reads as kernels when its classical registers need it.
+
 ## Constraints (do not relitigate)
 
 - **The model's meaning only.** Specifications are written in ac-lang; this package documents what
@@ -44,6 +55,12 @@ declared estimate) is the first.
   read *relative to* a declared estimate of the best attack (ac-lang `@[conjecture]`, display only).
 
 ## Pending
+
+- **ac-schnorr's claims by `by_coupling`** (`../ac-schnorr/AGENTS.md`): `sig_scheme_secure` (a
+  deterministic coupling; a lemma `runE (Eff.route …) RO = Eff.lazy …` would help every `x <- alg
+  using ro`) and `authenticate_secure` (up to an invariant on the simulator's `shown` list).
+- **`couple_map` assumes a stateless ideal blocker** (`fun _ => PUnit.unit`) inside `by_coupling`;
+  a blocker with state needs `couple_map` with its map, by hand.
 
 - **VCVio**: `../ac-lang/plans/vcvio-cost.md`, all subtasks landed (2026-10-23/24; the design
   differs from the plan where noted there). Next, when an example needs them: per-port budgets
