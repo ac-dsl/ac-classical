@@ -56,9 +56,10 @@ class of models whose classical part reads as kernels when its classical registe
 
 ## Pending
 
-- **ac-schnorr's claims by `by_coupling`** (`../ac-schnorr/AGENTS.md`): `sig_scheme_secure` (a
-  deterministic coupling; a lemma `runE (Eff.route …) RO = Eff.lazy …` would help every `x <- alg
-  using ro`) and `authenticate_secure` (up to an invariant on the simulator's `shown` list).
+- **ac-schnorr's claims** (`../ac-schnorr/AGENTS.md`): `sig_scheme_secure` is proved by `couple`
+  (2026-10-24, 105k heartbeats; signing `using ro` against `RO` is signing `using table` by
+  unfolding the oracle's handler and splitting on the lookup, no general lemma needed);
+  `authenticate_secure` (up to an invariant on the simulator's `shown` list) is open.
 - **`couple_map` assumes a stateless ideal blocker** (`fun _ => PUnit.unit`) inside `by_coupling`;
   a blocker with state needs `couple_map` with its map, by hand.
 
