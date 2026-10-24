@@ -193,16 +193,6 @@ macro_rules
 
 open Lean Meta Elab Tactic ACLang.Fuse
 
-/-- Split a port down to its tags: sums, then the tags of each face; an empty face closes. -/
-partial def splitPort (g : MVarId) (x : FVarId) : MetaM (List MVarId) := g.withContext do
-  let .const n _ := (← whnf (← x.getType)).getAppFn | return [g]
-  let some (.inductInfo i) := (← getEnv).find? n | return [g]
-  if i.isRec || i.numIndices > 0 then return [g]
-  let nm ← x.getUserName
-  let subs ← g.cases x (i.ctors.toArray.map fun _ => ({ varNames := [nm] } : AltVarNames))
-  subs.toList.flatMapM fun sub =>
-    if h : sub.fields.size = 1 then splitPort sub.mvarId sub.fields[0].fvarId! else pure [sub.mvarId]
-
 /-- Split a state of values into its registers, named `ns` in turn. -/
 partial def splitVals (g : MVarId) (x : FVarId) (ns : List Name) : MetaM MVarId := g.withContext do
   let t ← whnf (← x.getType)
@@ -218,7 +208,7 @@ partial def splitVals (g : MVarId) (x : FVarId) (ns : List Name) : MetaM MVarId 
 def coupleSteps (hs : Array Ident) (ns : List Name) : TacticM Unit := do
   let g ← getMainGoal
   let (#[j, _, v], g) ← g.introN 3 | throwError "couple: a step equation"
-  let gs ← splitPort g j
+  let gs ← ACLang.splitPort g j
   let gs ← gs.mapM fun g => do
     let some v := (← g.getDecl).lctx.find? v | return g
     splitVals g v.fvarId ns
