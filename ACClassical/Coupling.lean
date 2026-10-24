@@ -94,6 +94,51 @@ theorem res_equiv_of_coupling' (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
   res_equiv_of_coupling i h i' h' PMF.pure κ (PMF.bind_pure _) (fun j q v => by simp [PMF.map, Function.comp_def])
     init fun j q v => by simpa using step j q v
 
+/-- Binding on what `p` can give: continuations that agree there agree. -/
+theorem _root_.PMF.bind_congr_support {α β : Type} {p : PMF α} {f g : α → PMF β}
+    (h : ∀ a ∈ p.support, f a = g a) : p.bind f = p.bind g := by
+  refine PMF.ext fun b => ?_
+  rw [PMF.bind_apply, PMF.bind_apply]
+  refine tsum_congr fun a => ?_
+  by_cases ha : a ∈ p.support
+  · rw [h a ha]
+  · rw [PMF.mem_support_iff, not_not] at ha
+    simp [ha]
+
+open Classical in
+/-- **A coupling on an invariant**: two classical resources are equivalent when the kernel `κ`
+commutes with preparation and with every step taken from a state where `Inv` holds, which
+preparation establishes and every step keeps. -/
+theorem res_equiv_of_inv (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
+    (h : CIface.Handler CIface.empty O Ts) (i' : Eff (CIface.empty (C := KlPMF)) (Vals Ts'))
+    (h' : CIface.Handler CIface.empty O Ts') (Inv : Vals Ts → Prop) (v₀ : Vals Ts) (hv₀ : Inv v₀)
+    (κ : Vals Ts → PMF (Vals Ts'))
+    (init_inv : ∀ v ∈ (toPMF i).support, Inv v)
+    (step_inv : ∀ j q w, Inv w → ∀ p ∈ (toPMF (h j q w)).support, Inv p.2)
+    (init : (toPMF i).bind κ = toPMF i')
+    (step : ∀ j q w, Inv w →
+      (toPMF (h j q w)).bind (fun p => (κ p.2).map (p.1, ·)) = (κ w).bind fun w' => toPMF (h' j q w')) :
+    (h.res i).toConv ≈ (h'.res i').toConv := by
+  let ν : Vals Ts → PMF (Vals Ts) := fun v => if Inv v then PMF.pure v else PMF.pure v₀
+  have hν : ∀ v, Inv v → ν v = PMF.pure v := fun v hv => by simp [ν, hv]
+  have hν' : ∀ v, ∃ w, Inv w ∧ ν v = PMF.pure w := fun v => by
+    by_cases hv : Inv v
+    · exact ⟨v, hv, hν v hv⟩
+    · exact ⟨v₀, hv₀, by simp [ν, hv]⟩
+  refine res_equiv_of_coupling i h i' h' ν κ ?_ ?_ init ?_
+  · conv_rhs => rw [← PMF.bind_pure (toPMF i)]
+    exact PMF.bind_congr_support fun v hv => hν v (init_inv v hv)
+  · intro j q v
+    obtain ⟨w, hw, e⟩ := hν' v
+    simp only [e, PMF.pure_bind]
+    conv_rhs => rw [← PMF.bind_pure (toPMF (h j q w))]
+    refine PMF.bind_congr_support fun p hp => ?_
+    rw [hν _ (step_inv j q w hw p hp), PMF.pure_map]
+  · intro j q v
+    obtain ⟨w, hw, e⟩ := hν' v
+    simp only [e, PMF.pure_bind]
+    exact step j q w hw
+
 /-- The lemmas and definitions `fused_simp` computes with, named in full: a name quoted in a macro
 would carry its scopes, and `simp` would take it as a term, not as a declaration's equations. -/
 def fusedSimpSet : Array Lean.Name := #[
@@ -121,6 +166,16 @@ macro_rules
     let ds : Array (Lean.TSyntax ``Lean.Parser.Tactic.simpLemma) ←
       fusedSimpSet.mapM fun n => `(Lean.Parser.Tactic.simpLemma| $(Lean.mkIdent n):ident)
     `(tactic| simp only [$ds,*, ACLang.cast_defeq, reduceCtorEq, ↓reduceIte, $ls,*])
+
+/-- `fused_simp` at a hypothesis, with what reading a support needs. -/
+syntax "fused_simp_at " ident (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
+macro_rules
+  | `(tactic| fused_simp_at $h $[[$ls,*]]?) => do
+    let ls := ls.map (·.getElems) |>.getD #[]
+    let ds : Array (Lean.TSyntax ``Lean.Parser.Tactic.simpLemma) ←
+      fusedSimpSet.mapM fun n => `(Lean.Parser.Tactic.simpLemma| $(Lean.mkIdent n):ident)
+    `(tactic| simp only [$ds,*, ACLang.cast_defeq, reduceCtorEq, ↓reduceIte, PMF.mem_support_bind_iff,
+      PMF.mem_support_pure_iff, PMF.mem_support_uniformOfFintype, true_and, $ls,*] at $h:ident)
 
 open Lean Meta in
 /-- The variables of a discriminant `d` that its pattern `p` matches by a constructor: what a stuck
@@ -265,6 +320,31 @@ elab_rules : tactic
       setGoals [a]; evalTactic (← `(tactic| try ($init:tactic))); let ra ← getGoals
       setGoals [b]; coupleSteps hs ns; let rb ← getGoals
       setGoals (ra ++ rb)
+
+/-- **`couple_inv κ on Inv from v₀ [N, …] (with x …)?`** proves two worlds equal, `W ≈ W'`, by the
+coupling `κ` on the invariant `Inv` (`res_equiv_of_inv`; `v₀` a state where it holds): as `couple`,
+with the obligations that preparation establishes `Inv` and every step keeps it, from the code. -/
+syntax withPosition("couple_inv " term:max " on " term:max " from " term:max " [" ident,* "]"
+  (" with" (ppSpace colGt ident)+)?) : tactic
+
+elab_rules : tactic
+  | `(tactic| couple_inv $κ on $inv from $v₀ [$ids,*] $[with $xs*]?) => do
+    let ids := ids.getElems
+    let ns := (xs.getD #[]).toList.map (·.getId)
+    fuseBoth (← generatedOf ids [``AC.Converter, ``AC.Resource])
+    let es ← generatedOf ids [``ACLang.Eff] false true
+    let hs := (← generatedOf ids [``ACLang.CIface.Handler] false true) ++ (← headIdent κ) ++ (← headIdent inv)
+    evalTactic (← `(tactic| congr 1))
+    evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
+    let st := #[mkIdent ``Eff.stackInit, mkIdent ``Vals.append]
+    let init ← `(tactic| simp [$[$st:ident],*, $[$es:ident],*, $[$hs:ident],*])
+    evalTactic (← `(tactic| refine res_equiv_of_inv _ _ _ _ $inv $v₀ ?_ $κ ?_ ?_ ?_ ?_))
+    let [a, b, c, d, e] ← getGoals | throwError "couple_inv: the coupling's equations"
+    setGoals [b]; evalTactic (← `(tactic| try ($init:tactic))); let rb ← getGoals
+    setGoals [c]; coupleSteps hs ns; let rc ← getGoals
+    setGoals [d]; evalTactic (← `(tactic| try ($init:tactic))); let rd ← getGoals
+    setGoals [e]; coupleSteps hs ns; let re ← getGoals
+    setGoals ([a] ++ rb ++ rc ++ rd ++ re)
 
 /-- **`couple_map f [N, …] (with x …)?`** proves two classical converters equal, `C ≈ C'`, by the map
 `f` from `C`'s state to `C'`'s (`conv_equiv_of_map`): both fused, the equations computed. -/

@@ -33,7 +33,10 @@ up to ν [N, …]` (two worlds), `couple_map f [N, …]` (two converters, for av
 (both, for `c.statement`). They fuse, apply the theorem, split ports (`split_port`) and the state where
 the code looks at it (`split_state`, from the `match` patterns), and compute with `fused_simp`; what
 is left is the coupling's own mathematics. The pad's claim (`../ac-otp/ACOtp/Lang.lean`): 45.4k
-heartbeats, three equations. *For ac-quantum:* the theorem is stated for `KlPMF`; abstract it over a
+heartbeats, three equations. **On an invariant** (2026-10-24, for ac-schnorr's channel):
+`res_equiv_of_inv` (the normaliser `ν` built from an invariant and a state where it holds) and
+`couple_inv κ on Inv from v₀ [N, …]`, whose obligations add that preparation establishes `Inv` and
+every step keeps it, read from the code (`fused_simp_at h` reads a support hypothesis). *For ac-quantum:* the theorem is stated for `KlPMF`; abstract it over a
 class of models whose classical part reads as kernels when its classical registers need it.
 
 ## Constraints (do not relitigate)
@@ -56,10 +59,12 @@ class of models whose classical part reads as kernels when its classical registe
 
 ## Pending
 
-- **ac-schnorr's claims** (`../ac-schnorr/AGENTS.md`): `sig_scheme_secure` is proved by `couple`
-  (2026-10-24, 105k heartbeats; signing `using ro` against `RO` is signing `using table` by
-  unfolding the oracle's handler and splitting on the lookup, no general lemma needed);
-  `authenticate_secure` (up to an invariant on the simulator's `shown` list) is open.
+- **ac-schnorr's claims are proved** (`../ac-schnorr/AGENTS.md`, 2026-10-24): `sig_scheme_secure`
+  by `couple`, `authenticate_secure` by `couple_inv` and two lazy-sampling hybrids. Candidates to
+  move here when a second example needs them: ac-schnorr's `Proofs/Lazy.lean` (lazy sampling
+  commutes; `toPMF_interp_lazy`, `toPMF_interp_empty`). Its findings F12 (`split_state` leaves list
+  registers), F13 (`simp` misses lemmas whose `CanHold` instances are fixed) and F14 (`couple_inv`
+  costs 129k heartbeats on a world of nine components) concern this package.
 - **`couple_map` assumes a stateless ideal blocker** (`fun _ => PUnit.unit`) inside `by_coupling`;
   a blocker with state needs `couple_map` with its map, by hand.
 
