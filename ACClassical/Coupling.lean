@@ -139,6 +139,23 @@ theorem res_equiv_of_inv (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
     simp only [e, PMF.pure_bind]
     exact step j q w hw
 
+theorem imp_and_split {P A B : Prop} (a : P → A) (b : P → B) : P → A ∧ B := fun h => ⟨a h, b h⟩
+
+/-- `res_equiv_of_inv`, its two step obligations as one: both are about the same `toPMF (h j q w)`,
+which `couple_inv` then computes once. -/
+theorem res_equiv_of_inv_both (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
+    (h : CIface.Handler CIface.empty O Ts) (i' : Eff (CIface.empty (C := KlPMF)) (Vals Ts'))
+    (h' : CIface.Handler CIface.empty O Ts') (Inv : Vals Ts → Prop) (v₀ : Vals Ts) (hv₀ : Inv v₀)
+    (κ : Vals Ts → PMF (Vals Ts'))
+    (init_inv : ∀ v ∈ (toPMF i).support, Inv v)
+    (init : (toPMF i).bind κ = toPMF i')
+    (step : ∀ j q w, Inv w →
+      (∀ p ∈ (toPMF (h j q w)).support, Inv p.2) ∧
+      (toPMF (h j q w)).bind (fun p => (κ p.2).map (p.1, ·)) = (κ w).bind fun w' => toPMF (h' j q w')) :
+    (h.res i).toConv ≈ (h'.res i').toConv :=
+  res_equiv_of_inv i h i' h' Inv v₀ hv₀ κ init_inv (fun j q w hw => (step j q w hw).1) init
+    (fun j q w hw => (step j q w hw).2)
+
 /-- The lemmas and definitions `fused_simp` computes with, named in full: a name quoted in a macro
 would carry its scopes, and `simp` would take it as a term, not as a declaration's equations. -/
 def fusedSimpSet : Array Lean.Name := #[
@@ -209,8 +226,11 @@ def matchNeeds (m : MatcherApp) : MetaM (Array FVarId) := do
       return acc
 
 open Lean Meta in
-/-- A variable of a non-recursive inductive type that a `match` or an `if` of `e` is stuck on. -/
-partial def stuckOn (e : Expr) : MetaM (Option FVarId) := do
+/-- A variable of a non-recursive inductive type that a `match` or an `if` of `e` is stuck on.
+The goal is a DAG with heavy sharing (nested port types), so a subterm is searched once. -/
+partial def stuckOn (e : Expr) : StateT (Std.HashSet Expr) MetaM (Option FVarId) := do
+  if (← get).contains e then return none
+  modify (·.insert e)
   let xs ← (do
     if e.hasLooseBVars then pure #[]
     else if let some m ← matchMatcherApp? e then matchNeeds m
@@ -229,7 +249,7 @@ partial def stuckOn (e : Expr) : MetaM (Option FVarId) := do
 open Lean Meta Elab Tactic in
 /-- **`split_state`**: split the state variable a stuck `match` or `if` of the goal looks at. -/
 elab "split_state" : tactic => withMainContext do
-  let some x ← stuckOn (← instantiateMVars (← getMainTarget)) | throwError "split_state: nothing is stuck"
+  let some x ← (stuckOn (← instantiateMVars (← getMainTarget))).run' {} | throwError "split_state: nothing is stuck"
   -- the cases keep the variable's name: `s` is `none`, or `some s`
   let n ← x.getUserName
   let alts := (← getConstInfoInduct (← whnf (← x.getType)).getAppFn.constName!).ctors.toArray.map fun _ =>
@@ -269,6 +289,21 @@ def coupleSteps (hs : Array Ident) (ns : List Name) : TacticM Unit := do
     splitVals g v.fvarId ns
   setGoals gs
   evalTactic (← `(tactic| all_goals fused_step [$[$hs:ident],*]))
+
+/-- The two step obligations of `couple_inv` as one: the code computed once, then each port's goal split
+into its invariant half and its equation half (in that order of goals, as the user proves them). -/
+def coupleStepsBoth (hs : Array Ident) (ns : List Name) : TacticM (List MVarId × List MVarId) := do
+  coupleSteps hs ns
+  let mut inv : Array MVarId := #[]
+  let mut eq : Array MVarId := #[]
+  for g in ← getGoals do
+    setGoals [g]
+    try
+      evalTactic (← `(tactic| refine imp_and_split ?_ ?_))
+      let [a, b] ← getGoals | throwError "couple_inv: a step goal"
+      inv := inv.push a; eq := eq.push b
+    catch _ => inv := inv.push g
+  return (inv.toList, eq.toList)
 
 /-- The constant a term is an application of, as an identifier to unfold. -/
 def headIdent (t : Term) : TacticM (Array Ident) := withMainContext do
@@ -338,13 +373,12 @@ elab_rules : tactic
     evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
     let st := #[mkIdent ``Eff.stackInit, mkIdent ``Vals.append]
     let init ← `(tactic| simp [$[$st:ident],*, $[$es:ident],*, $[$hs:ident],*])
-    evalTactic (← `(tactic| refine res_equiv_of_inv _ _ _ _ $inv $v₀ ?_ $κ ?_ ?_ ?_ ?_))
-    let [a, b, c, d, e] ← getGoals | throwError "couple_inv: the coupling's equations"
+    evalTactic (← `(tactic| refine res_equiv_of_inv_both _ _ _ _ $inv $v₀ ?_ $κ ?_ ?_ ?_))
+    let [a, b, c, d] ← getGoals | throwError "couple_inv: the coupling's equations"
     setGoals [b]; evalTactic (← `(tactic| try ($init:tactic))); let rb ← getGoals
-    setGoals [c]; coupleSteps hs ns; let rc ← getGoals
-    setGoals [d]; evalTactic (← `(tactic| try ($init:tactic))); let rd ← getGoals
-    setGoals [e]; coupleSteps hs ns; let re ← getGoals
-    setGoals ([a] ++ rb ++ rc ++ rd ++ re)
+    setGoals [c]; evalTactic (← `(tactic| try ($init:tactic))); let rc ← getGoals
+    setGoals [d]; let (ginv, geq) ← coupleStepsBoth hs ns
+    setGoals ([a] ++ rb ++ ginv ++ rc ++ geq)
 
 /-- **`couple_map f [N, …] (with x …)?`** proves two classical converters equal, `C ≈ C'`, by the map
 `f` from `C`'s state to `C'`'s (`conv_equiv_of_map`): both fused, the equations computed. -/
