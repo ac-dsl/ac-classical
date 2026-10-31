@@ -48,12 +48,6 @@ theorem denDist_mem (D : VProg P Bool) {q : ℕ} (h : D.IsQueryBoundP isAsk q) :
     denDist D ∈ vcvQueries.cls q :=
   ⟨D, h, fun W => obs_denDist W D⟩
 
-/-- A distinguisher that accepts every world as one within `q` is within `q`. -/
-theorem mem_cls_of_obs {D D' : Distinguisher P} {q : ℕ} (h : D' ∈ vcvQueries.cls q)
-    (e : ∀ W : Converter (Interface.empty (C := KlPMF)) P, obs (W.comp D) = obs (W.comp D')) :
-    D ∈ vcvQueries.cls q :=
-  let ⟨D'', hb, he⟩ := h; ⟨D'', hb, fun W => (e W).trans (he W)⟩
-
 /-- **Absorbing a presented converter multiplies the questions.** -/
 @[overhead] theorem overhead_vcv {α : Converter P Q} {k : ℕ} (h : PresWithin α k) :
     Overhead vcvQueries α fun q => k * q := by
