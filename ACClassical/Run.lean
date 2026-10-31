@@ -51,7 +51,7 @@ theorem runE_ask {α : Type} (i : I.Port) (q : I.Q i) (k : I.A i → Eff I α) (
   rw [← bind_pure_comp, runE_bind]
   simp [PMF.map, Function.comp_def]
 
-@[simp] theorem runE_query (i : I.Port) (q : I.Q i) (s : R.State) :
+theorem runE_query (i : I.Port) (q : I.Q i) (s : R.State) :
     runE R (Eff.query i q) s = kernel (R.step i) ((q, s) : (_ ⊗ _ : KlPMF)) := by
   simp [Eff.query, runE, PMF.bind_pure]
 

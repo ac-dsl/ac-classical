@@ -41,6 +41,12 @@ therefore has **no** true numeric bound `< 1` in this model, and none may be ass
 What is true is a reduction's bound; bits of security are read relative to a declared estimate of the best
 attack (`@[conjecture]`, display only). See `ACClassical/VCVio/Cost.lean`.
 
+**Forward compatibility.** VCVio is retiring its use of `PMF`/`SPMF` and its evaluation functions
+(`probOutput`, `probEvent`, …) in favour of native measures: its `usesRetiredProbability` linter flags
+112 of our declarations, recorded as accepted in `scripts/nolints.json`. The model `KlPMF` is the Kleisli
+category of Mathlib's `PMF`, which stays; but the bridge (`ACClassical.VCVio.*`) is pinned to VCVio
+`v4.34.0` and will need migrating when we move to a VCVio that removes the old API.
+
 ## Building
 
 ```

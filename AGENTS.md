@@ -59,6 +59,12 @@ class of models whose classical part reads as kernels when its classical registe
 
 ## Pending
 
+- **VCVio is retiring the `PMF` API** (found 2026-10-31 by its `usesRetiredProbability` linter, which
+  runs in this package because it imports VCVio): 112 declarations of the model, `Eff`, `Run` and the
+  bridge mention `PMF` and are recorded in `scripts/nolints.json`. Pinned to VCVio `v4.34.0`
+  (`98dc108`); moving to a later VCVio means migrating the bridge, and probably the model's `toPMF`
+  readings, to native measures. Decide with the user before bumping VCVio.
+
 - **ac-schnorr's claims are proved** (`../ac-schnorr/AGENTS.md`, 2026-10-24): `sig_scheme_secure`
   by `couple`, `authenticate_secure` by `couple_inv` and two lazy-sampling hybrids. Candidates to
   move here when a second example needs them: ac-schnorr's `Proofs/Lazy.lean` (lazy sampling
