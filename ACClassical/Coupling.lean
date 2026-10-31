@@ -182,7 +182,7 @@ macro_rules
     let ls := ls.map (·.getElems) |>.getD #[]
     let ds : Array (Lean.TSyntax ``Lean.Parser.Tactic.simpLemma) ←
       fusedSimpSet.mapM fun n => `(Lean.Parser.Tactic.simpLemma| $(Lean.mkIdent n):ident)
-    `(tactic| simp only [$ds,*, ACLang.cast_defeq, reduceCtorEq, ↓reduceIte, $ls,*])
+    `(tactic| simp only [$ds,*, ACLang.castDefeq, reduceCtorEq, ↓reduceIte, $ls,*])
 
 /-- `fused_simp` at a hypothesis, with what reading a support needs. -/
 syntax "fused_simp_at " ident (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
@@ -191,7 +191,7 @@ macro_rules
     let ls := ls.map (·.getElems) |>.getD #[]
     let ds : Array (Lean.TSyntax ``Lean.Parser.Tactic.simpLemma) ←
       fusedSimpSet.mapM fun n => `(Lean.Parser.Tactic.simpLemma| $(Lean.mkIdent n):ident)
-    `(tactic| simp only [$ds,*, ACLang.cast_defeq, reduceCtorEq, ↓reduceIte, PMF.mem_support_bind_iff,
+    `(tactic| simp only [$ds,*, ACLang.castDefeq, reduceCtorEq, ↓reduceIte, PMF.mem_support_bind_iff,
       PMF.mem_support_pure_iff, PMF.mem_support_uniformOfFintype, true_and, $ls,*] at $h:ident)
 
 open Lean Meta in
@@ -248,7 +248,7 @@ partial def stuckOn (e : Expr) : StateT (Std.HashSet Expr) MetaM (Option FVarId)
 
 open Lean Meta Elab Tactic in
 /-- **`split_state`**: split the state variable a stuck `match` or `if` of the goal looks at. -/
-elab "split_state" : tactic => withMainContext do
+elab (name := splitState) "split_state" : tactic => withMainContext do
   let some x ← (stuckOn (← instantiateMVars (← getMainTarget))).run' {} | throwError "split_state: nothing is stuck"
   -- the cases keep the variable's name: `s` is `none`, or `some s`
   let n ← x.getUserName
