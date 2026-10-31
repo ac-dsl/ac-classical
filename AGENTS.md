@@ -64,7 +64,11 @@ class of models whose classical part reads as kernels when its classical registe
   move here when a second example needs them: ac-schnorr's `Proofs/Lazy.lean` (lazy sampling
   commutes; `toPMF_interp_lazy`, `toPMF_interp_empty`). Its findings F12 (`split_state` leaves list
   registers), F13 (`simp` misses lemmas whose `CanHold` instances are fixed) and F14 (`couple_inv`
-  costs 129k heartbeats on a world of nine components) concern this package.
+  costs 129k heartbeats on a world of nine components; 2026-10-31: `authenticate`'s availability is 135k
+  after `split_state` searching each subterm once, the two step obligations computed once
+  (`res_equiv_of_inv_both`, `coupleStepsBoth`), and `fuse_q`'s proof abstraction; of it ~50k is
+  `init_inv`'s default `simp` on the mathematics of the key generation, and ~72k the author's bullets) concern
+  this package.
 - **`couple_map` assumes a stateless ideal blocker** (`fun _ => PUnit.unit`) inside `by_coupling`;
   a blocker with state needs `couple_map` with its map, by hand.
 
@@ -102,3 +106,4 @@ class of models whose classical part reads as kernels when its classical registe
 ## Checking work
 
 `./build.sh test` (exits non-zero on failure), then `../ac-core/scripts/stack.sh`.
+Build only through `build.sh` (diagnostics only, at most 80 lines): never raw `lake build`, whose full log floods the context. A one-file check (`lake env lean F.lean`) goes through `2>&1 | head -40`.
