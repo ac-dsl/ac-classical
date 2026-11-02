@@ -75,8 +75,10 @@ class of models whose classical part reads as kernels when its classical registe
   (`res_equiv_of_inv_both`, `coupleStepsBoth`), and `fuse_q`'s proof abstraction; of it ~50k is
   `init_inv`'s default `simp` on the mathematics of the key generation, and ~72k the author's bullets) concern
   this package.
-- **`couple_map` assumes a stateless ideal blocker** (`fun _ => PUnit.unit`) inside `by_coupling`;
-  a blocker with state needs `couple_map` with its map, by hand.
+- **`by_coupling` and a stateful ideal blocker** (fixed 2026-11-02): `blocker f` maps the fused state of the
+  simulator against the real blocker to the ideal blocker's; without it the map is the stateless one. What a
+  stateful blocker leaves is its own mathematics, after the claim's goals (`ACClassicalTest/Coupling.lean`,
+  `wfwd_holds`). Needed a lemma, `Eff.mapAsks_pure` (ac-helpers).
 
 - **VCVio**: `../ac-lang/plans/vcvio-cost.md`, all subtasks landed (2026-10-23/24; the design
   differs from the plan where noted there). Next, when an example needs them: per-port budgets

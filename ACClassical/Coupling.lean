@@ -161,7 +161,7 @@ would carry its scopes, and `simp` would take it as a term, not as a declaration
 def fusedSimpSet : Array Lean.Name := #[
   ``CIface.Handler.besideStack, ``CIface.Handler.stack, ``CIface.Handler.mapPorts,
   ``CIface.Handler.mapAsks, ``CIface.Handler.restrictL, ``Eff.mapAsks, ``Eff.mapAsks_map,
-  ``Eff.mapAsks_bind, ``Eff.ask_bind, ``Eff.interp, ``Eff.interp_map, ``Eff.interp_pure,
+  ``Eff.mapAsks_pure, ``Eff.mapAsks_bind, ``Eff.ask_bind, ``Eff.interp, ``Eff.interp_map, ``Eff.interp_pure,
   ``Eff.pure_eq, ``Eff.query, ``Eff.uniform, ``Vals.append, ``Vals.split, ``List.append_eq,
   ``List.cons_append, ``List.nil_append, ``cast_eq, ``id_eq, ``Sum.map_inl, ``Sum.map_inr,
   ``Sum.map_map, ``Prod.mk.eta, ``Function.comp_def, ``Functor.map_map, ``map_pure, ``bind_pure,
@@ -401,16 +401,21 @@ elab_rules : tactic
 
 /-- **`by_coupling κ up to ν [N, …] with x …`** proves a perfectly secure claim, `c.statement`:
 security from the worlds' equality by the coupling (`couple`, `secure_of_equiv`), availability from
-the simulator against the blockers being the ideal's blocker, a stateless one (`couple_map`,
-`Secure.available_of_equiv`). What is left is the coupling's own mathematics. -/
+the simulator against the blockers being the ideal's blocker (`couple_map`,
+`Secure.available_of_equiv`): a stateless one unless `blocker f` maps the fused state to the blocker's. What is left is the coupling's own mathematics. -/
 syntax withPosition("by_coupling " term:max (&" up" &" to " term:max)? " [" ident,* "]"
-  (" with" (ppSpace colGt ident)+)?) : tactic
+  (&" blocker " term:max)? (" with" (ppSpace colGt ident)+)?) : tactic
 
-macro_rules
-  | `(tactic| by_coupling $κ $[up to $ν]? [$ids,*] $[with $xs*]?) =>
-    `(tactic| (refine AC.Secure.available_of_equiv (AC.secure_of_equiv _ ?_) ?_
-               rotate_left
-               · couple_map (fun _ => PUnit.unit) [$ids,*]
-               couple $κ $[up to $ν]? [$ids,*] $[with $xs*]?))
+elab_rules : tactic
+  | `(tactic| by_coupling $κ $[up to $ν]? [$ids,*] $[blocker $f]? $[with $xs*]?) => do
+    -- availability: the simulator against the blockers is the ideal's blocker; a stateless one by default,
+    -- else `f` maps the fused state of the former to the latter's
+    let f ← match f with | some f => pure f | none => `(fun _ => PUnit.unit)
+    evalTactic (← `(tactic| refine AC.Secure.available_of_equiv (AC.secure_of_equiv _ ?_) ?_))
+    let [sec, av] ← getGoals | throwError "by_coupling: the goals of the claim"
+    -- what a stateless blocker leaves is nothing; a stateful one's own mathematics follows the claim's
+    setGoals [av]; evalTactic (← `(tactic| couple_map $f [$ids,*])); let rav ← getGoals
+    setGoals [sec]; evalTactic (← `(tactic| couple $κ $[up to $ν]? [$ids,*] $[with $xs*]?)); let rsec ← getGoals
+    setGoals (rsec ++ rav)
 
 end ACClassical.KlPMF

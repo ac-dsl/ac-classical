@@ -117,4 +117,81 @@ theorem fwd_holds : fwd_secure.statement G := by
 
 end forward
 
+section blocker
+
+variable (T : Type)
+
+resource WIRE (T : Type) where
+  interface A : Put T => Done
+  interface B : Take => Got (Option T)
+  interface E
+    Read     => Wire (List T)
+    Inject T => Done
+  state wire  : List T := []
+  state inbox : List T := []
+  rule put:    on A.Put x do wire := wire push x
+                             reply A.Done
+  rule read:   on E.Read do reply E.Wire wire
+  rule inject: on E.Inject x do inbox := inbox push x
+                                reply E.Done
+  rule take:
+    on B.Take
+    do when inbox is empty: reply B.Got none
+       let x := inbox head
+       inbox := inbox tail
+       reply B.Got (some x)
+
+-- Nobody attacking: each `Flush` carries the next item on the wire to Bob. It counts, so it has state.
+blocking flush (T : Type) for E of WIRE T :=
+  interface out : Flush => Done
+  state n : Nat := 0
+  on out.Flush =>
+    w <- E.Read
+    let p := w at n
+    when p is none: reply out.Done
+    E.Inject (p value)
+    n := n + 1
+    reply out.Done
+
+protocol wfwd where
+  assumes w : WIRE T
+  builds  w2 : WIRE T
+
+  converter alice at A :=
+    on out.Put x =>
+      w.Put x
+      reply out.Done
+
+  converter bob at B :=
+    on out.Take =>
+      v <- w.Take
+      reply out.Got v
+
+claim wfwd_secure : [ w : WIRE T ] -[ wfwd, 0 ]-> w2 : WIRE T
+where
+  simulator sim :=
+    on out.w.Read =>
+      v <- w2.Read
+      reply out.w.Wire v
+    on out.w.Inject x =>
+      w2.Inject x
+      reply out.w.Done
+
+/-- The coupling: the wire's two lists, as they are. -/
+def κW : (List T × List T × PUnit) → PMF (List T × List T × PUnit)
+  | s => PMF.pure s
+
+/-- **A wire forwarded is a wire**, whose ideal blocker `flush` has state: `blocker` maps the fused state
+of the simulator against the real blocker to the ideal blocker's (here the same counter). What it leaves
+is the blocker's own mathematics: Bob's next item, or none. -/
+theorem wfwd_holds : wfwd_secure.statement T := by
+  by_coupling (κW T) [WIRE, flush, wfwd, wfwd_secure] blocker (fun s => s) with a b c
+  all_goals
+    simp only [map_eq_bind_pure_comp, Eff.ask_bind, Eff.bind_assoc', Eff.pure_bind']
+    refine congrArg (Eff.ask _ _) (funext fun w => ?_)
+    cases hp : List.at w _ <;> fused_simp [wfwd_secure.sim.handler, hp]
+    all_goals rfl
+
+end blocker
+
 end ACClassicalTest.Coupling
