@@ -22,7 +22,7 @@ ac-lang's specifications (`ACClassicalTest/VCVio/Strength.lean`). **Games**
 (`ACClassical.VCVio.Game`): VCVio games, identical until bad for games
 answering an interface (VCVio's own needs one uniform spec), simulations, resampling; a generated
 resource accepts a program as its game does (`accept_res`). This is where computational discharges
-are proved: `../ac-schnorr`'s `euf_vcv` (Schnorr's channel, 28 bits at 2^64 queries under a
+are proved: `../ac-schnorr`'s `euf_vcv` (Schnorr's channel, 29 bits at 2^64 queries under a
 declared estimate) is the first.
 
 **Couplings** (`ACClassical.Coupling`, `../ac-lang/plans/fast-proofs.md` phase 3, 2026-10-24;

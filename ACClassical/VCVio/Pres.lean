@@ -138,6 +138,15 @@ theorem isQueryBoundP_embedRV {β : Type} (oa : VProg X β) {n : ℕ} (h : oa.Is
       exact ⟨Or.inr (h.1.resolve_left (by simp)),
         fun u => by simpa [isAsk] using ih u (by simpa [isAsk] using h.2 u)⟩
 
+theorem allQueriesSatisfy_embedRV {β : Type} (oa : VProg X β) :
+    AllQueriesSatisfy (embedRV (P := P) oa) (onPorts fun j => ∃ i, j = Sum.inr i) := by
+  induction oa using OracleComp.inductionOn with
+  | pure b => trivial
+  | query_bind t k ih =>
+    rcases t with m | ⟨i, q⟩
+    · erw [embedRV_coin, allQueriesSatisfy_query_bind_iff]; exact ⟨trivial, fun u => ih u⟩
+    · erw [embedRV_ask, allQueriesSatisfy_query_bind_iff]; exact ⟨⟨i, rfl⟩, fun u => ih u⟩
+
 /-- **`α ‖ id`, presented**: `α`'s code on the left, the right passed through. -/
 noncomputable def presParL {α : Converter P Q} (p : Pres α) (X : Interface KlPMF) : Pres (α.parL X) where
   τ := p.τ

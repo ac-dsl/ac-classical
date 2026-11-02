@@ -137,6 +137,34 @@ theorem glueRun_isQueryBoundP {k : ℕ} (hk : ∀ j q t, (p.impl j q t).IsQueryB
       obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
       simp [Nat.mul_succ, Nat.add_comm]
 
+/-- The queries of a program are coins, or questions at ports satisfying `S`. -/
+def onPorts (S : Q.Port → Prop) : (unifSpec + qspec Q).Domain → Prop
+  | .inl _ => True
+  | .inr y => S y.1
+
+/-- **Absorption, for a program asking at some ports only**: only those ports' code need be bounded. -/
+theorem glueRun_isQueryBoundP_on {S : Q.Port → Prop} {k : ℕ}
+    (hk : ∀ j q t, S j → (p.impl j q t).IsQueryBoundP isAsk k)
+    {β : Type} (D : VProg Q β) (hS : AllQueriesSatisfy D (onPorts S)) {n : ℕ}
+    (hD : D.IsQueryBoundP isAsk n) (t : p.τ) :
+    (glueRun p D t).IsQueryBoundP isAsk (k * n) := by
+  induction D using OracleComp.inductionOn generalizing n t with
+  | pure b => simp
+  | query_bind x r ih =>
+    rcases x with m | ⟨j, q⟩
+    · erw [isQueryBoundP_query_bind_iff] at hD
+      erw [allQueriesSatisfy_query_bind_iff] at hS
+      erw [glueRun_coin, isQueryBoundP_query_bind_iff]
+      exact ⟨Or.inl (isAsk_inl m), fun u => by simpa using ih u (hS.2 u) (by simpa using hD.2 u) t⟩
+    · erw [isQueryBoundP_query_bind_iff] at hD
+      erw [allQueriesSatisfy_query_bind_iff] at hS
+      erw [glueRun_ask]
+      have hn : 0 < n := hD.1.resolve_left (by simp)
+      refine (isQueryBoundP_bind (hk j q t hS.1) (m := k * (n - 1)) fun a _ =>
+        ih a.1 (hS.2 a.1) (by simpa using hD.2 a.1) a.2).mono ?_
+      obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      simp [Nat.mul_succ, Nat.add_comm]
+
 theorem glue_isQueryBoundP {k : ℕ} (hk : ∀ j q t, (p.impl j q t).IsQueryBoundP isAsk k)
     {β : Type} (D : VProg Q β) {n : ℕ} (hD : D.IsQueryBoundP isAsk n) :
     (glue p D).IsQueryBoundP isAsk (k * n) := by

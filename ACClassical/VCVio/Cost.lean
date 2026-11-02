@@ -119,6 +119,27 @@ resource), asks what it asks. -/
   · simp [presParR]
   · exact (isQueryBoundP_embedRV _ (hk i q t)).mono (le_max_left _ _)
 
+/-- **Side by side asks the larger**: a question on one half is answered by that half's code alone, the
+other half only passes it on. (`par` is `parL` then `parR`; their product would charge `max k 1 * max l 1`.) -/
+@[overhead] theorem presWithin_par {α : Converter P Q} {β : Converter X S} {k l : ℕ}
+    (hα : PresWithin α k) (hβ : PresWithin β l) : PresWithin (α.par β) (max k l) := by
+  obtain ⟨pα, ha⟩ := hα
+  obtain ⟨pβ, hb⟩ := hβ
+  refine ⟨presComp (presParL pα X) (presParR Q pβ), fun j q t => ?_⟩
+  simp only [presComp, isQueryBoundP_map_iff]
+  rcases j with j | i
+  · -- a question on the left: `α`'s code answers it, after one question to the pass-through
+    show IsQueryBoundP (glueRun (presParL pα X) ((fun a => (a, t.1)) <$> askQ (P := Q ⊕ᵢ X) (Sum.inl j) q) t.2) isAsk _
+    rw [map_eq_bind_pure_comp]
+    erw [glueRun_ask]
+    exact (isQueryBoundP_bind (isQueryBoundP_embedLV _ (ha j q t.2)) (m := 0)
+      fun a _ => by simp).mono (by simp)
+  · -- a question on the right: `β`'s code answers it; each of its questions only passes
+    refine (glueRun_isQueryBoundP_on (presParL pα X) (S := fun j' => ∃ i', j' = Sum.inr i') (k := 1)
+      (fun j' q' t' ⟨i', hi⟩ => by subst hi; simp [presParL]) _ (allQueriesSatisfy_embedRV _) (n := l)
+      (isQueryBoundP_embedRV _ (hb i q t.1)) t.2).mono ?_
+    simp
+
 @[overhead] theorem presWithin_comp {α : Converter P Q} {β : Converter Q S} {a b : ℕ}
     (hα : PresWithin α a) (hβ : PresWithin β b) : PresWithin (α.comp β) (a * b) := by
   obtain ⟨pα, ha⟩ := hα
