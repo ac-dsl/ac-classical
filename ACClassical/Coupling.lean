@@ -406,10 +406,34 @@ the simulator against the blockers being the ideal's blocker (`couple_map`,
 syntax withPosition("by_coupling " term:max (&" up" &" to " term:max)? " [" ident,* "]"
   (&" blocker " term:max)? (" with" (ppSpace colGt ident)+)?) : tactic
 
+open Lean Meta Elab in
+/-- Looks through at most `fuel` unfoldings of a claim's statement for the shape `by_coupling` does not
+prove, and names it. -/
+partial def claimShapeError (claim : Name) (e : Expr) (fuel : Nat) : MetaM Unit := do
+  let some c := e.getAppFn.constName? | return
+  if c == ``ACLang.concl then
+    throwError "`by_coupling` proves a claim whose protocol has code of its own. `{claim}` is a pipeline \
+      claim: it is proved from its steps, by `{claim.getPrefix}.proof h₁ h₂ …` (manual §6), and `by_coupling` \
+      proves each step."
+  if [``AC.AdvConstructs, ``AC.AdvConstructsAgainst, ``AC.UCAdaptiveConstructs].contains c then
+    throwError "`by_coupling` proves claims against a plain adversary (`AC.Constructs`). `{claim}` is \
+      adaptive (`{c}`): the fusion tactics do not cover adaptive claims."
+  if [``AC.Constructs, ``AC.ConstructsAgainst].contains c || fuel == 0 then return
+  let some e' ← withTransparency .all (unfoldDefinition? e) | return
+  claimShapeError claim e' (fuel - 1)
+
+open Lean Meta Elab Tactic in
+/-- `by_coupling` proves the statement of a plain claim. A claim of another shape is named for what it
+is, and what proves it, instead of failing on a side condition of the first step. -/
+def checkClaimShape : TacticM Unit := withMainContext do
+  let tgt ← instantiateMVars (← getMainTarget)
+  claimShapeError (tgt.getAppFn.constName?.getD `_) tgt 8
+
 elab_rules : tactic
   | `(tactic| by_coupling $κ $[up to $ν]? [$ids,*] $[blocker $f]? $[with $xs*]?) => do
     -- availability: the simulator against the blockers is the ideal's blocker; a stateless one by default,
     -- else `f` maps the fused state of the former to the latter's
+    checkClaimShape
     let f ← match f with | some f => pure f | none => `(fun _ => PUnit.unit)
     evalTactic (← `(tactic| refine AC.Secure.available_of_equiv (AC.secure_of_equiv _ ?_) ?_))
     let [sec, av] ← getGoals | throwError "by_coupling: the goals of the claim"

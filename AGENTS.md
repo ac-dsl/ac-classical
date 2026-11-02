@@ -80,6 +80,11 @@ class of models whose classical part reads as kernels when its classical registe
   stateful blocker leaves is its own mathematics, after the claim's goals (`ACClassicalTest/Coupling.lean`,
   `wfwd_holds`). Needed a lemma, `Eff.mapAsks_pure` (ac-helpers).
 
+- **Shapes `by_coupling` covers** (2026-11-02): a plain claim, `c || c'` and `c ^ n` steps proved by `.proof` from
+  their parts. A pipeline claim or an adaptive claim is refused by name (`checkClaimShape`), with what proves it
+  (`ACClassicalTest/Coupling.lean`, `section shapes`/`adaptive`). Not probed: quantum components, hand-written
+  converters in a world (`fuse_q`'s "fold did not finish"; tests belong to ACHelpersTest, B4).
+
 - **VCVio**: `../ac-lang/plans/vcvio-cost.md`, all subtasks landed (2026-10-23/24; the design
   differs from the plan where noted there). Next, when an example needs them: per-port budgets
   (ac-lang first), a weighted cost model. The dependency (subtask 1):

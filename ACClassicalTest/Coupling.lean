@@ -192,6 +192,92 @@ theorem wfwd_holds : wfwd_secure.statement T := by
     cases hp : List.at w _ <;> fused_simp [wfwd_secure.sim.handler, hp]
     all_goals rfl
 
+
+section shapes
+
+variable (n : ℕ)
+
+protocol wtwice := wfwd_secure ‖ wfwd_secure
+
+claim wtwice_secure : [ w₁ : WIRE T, w₂ : WIRE T ] -[ wtwice ]-> [ x₁ : WIRE T, x₂ : WIRE T ]
+
+/-- A pipeline claim is proved from its steps, not by a coupling. -/
+theorem wtwice_holds : wtwice_secure.statement T := wtwice_secure.proof T (wfwd_holds T)
+
+/--
+error: `by_coupling` proves a claim whose protocol has code of its own. `ACClassicalTest.Coupling.wtwice_secure.statement` is a pipeline claim: it is proved from its steps, by `ACClassicalTest.Coupling.wtwice_secure.proof h₁ h₂ …` (manual §6), and `by_coupling` proves each step.
+-/
+#guard_msgs in
+example : wtwice_secure.statement T := by
+  by_coupling (κW T) [WIRE, flush, wfwd, wfwd_secure, wtwice_secure]
+
+protocol wpow := wfwd_secure ^ n
+
+claim wpow_secure : [ ws : [ w : WIRE T ] ^ n ] -[ wpow ]-> w2s : [ w2 : WIRE T ] ^ n
+
+/-- The same for `s ^ n`. -/
+theorem wpow_holds : wpow_secure.statement T n := wpow_secure.proof T n (wfwd_holds T)
+
+end shapes
+
+
+section adaptive
+
+resource BOX (T : Type) where
+  interface A : Send T => Sent
+  interface B : Receive => Got (Option T)
+  interface E : Count => Seen Nat
+  state sent : List T := []
+  rule send: on A.Send m do sent := sent push m
+                            reply A.Sent
+  rule receive: on B.Receive do reply B.Got (sent at 0)
+  rule count: on E.Count do reply E.Seen (sent length)
+
+-- #region relay
+
+blocking idle (T : Type) for E of BOX T := skip
+
+protocol relayC where
+  assumes wire : WIRE T
+  builds  box  : BOX T
+
+  converter alice at A :=
+    on out.Send m =>
+      wire.Put m
+      reply out.Sent
+    corrupted: active
+
+  converter bob at B :=
+    on out.Receive =>
+      x <- wire.Take
+      reply out.Got x
+    corrupted: passive
+
+claim relayC_adaptive : [ wire : WIRE T ] -[ relayC, 0 ]-> box : BOX T
+  against adaptive { {}, {A}, {B} }
+where
+  simulator sim for X :=
+    on out.alice.Leak => reply out.alice.Leak none
+    on out.bob.Leak =>
+      _ <- box.B.Leak
+      when B ∉ X: reply out.bob.Leak none
+      reply out.bob.Leak none
+    on out.wire.A.Leak => reply out.wire.A.Leak []
+    on out.wire.A.Put _ => reply out.wire.A.Put none
+    on out.wire.B.Leak => reply out.wire.B.Leak []
+    on out.wire.B.Take => reply out.wire.B.Take none
+    on out.wire.Read => reply out.wire.Wire []
+    on out.wire.Inject _ => reply out.wire.Done
+
+/--
+error: `by_coupling` proves claims against a plain adversary (`AC.Constructs`). `ACClassicalTest.Coupling.relayC_adaptive.statement` is adaptive (`AC.AdvConstructs`): the fusion tactics do not cover adaptive claims.
+-/
+#guard_msgs in
+example : relayC_adaptive.statement T := by
+  by_coupling (κW T) [WIRE, BOX, flush, idle, relayC, relayC_adaptive]
+
+end adaptive
+
 end blocker
 
 end ACClassicalTest.Coupling
