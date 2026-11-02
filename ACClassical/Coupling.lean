@@ -372,7 +372,8 @@ elab_rules : tactic
     evalTactic (← `(tactic| congr 1))
     evalTactic (← `(tactic| rw [AC.Converter.q_eq_q]))
     let st := #[mkIdent ``Eff.stackInit, mkIdent ``Vals.append]
-    let init ← `(tactic| simp [$[$st:ident],*, $[$es:ident],*, $[$hs:ident],*])
+    let init ← `(tactic| fused_simp [PMF.mem_support_bind_iff, PMF.mem_support_pure_iff, PMF.mem_support_uniformOfFintype,
+      true_and, forall_exists_index, and_imp, forall_eq, $[$st:ident],*, $[$es:ident],*, $[$hs:ident],*])
     evalTactic (← `(tactic| refine res_equiv_of_inv_both _ _ _ _ $inv $v₀ ?_ $κ ?_ ?_ ?_))
     let [a, b, c, d] ← getGoals | throwError "couple_inv: the coupling's equations"
     setGoals [b]; evalTactic (← `(tactic| try ($init:tactic))); let rb ← getGoals

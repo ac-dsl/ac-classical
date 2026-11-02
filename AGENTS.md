@@ -73,7 +73,7 @@ class of models whose classical part reads as kernels when its classical registe
   costs 129k heartbeats on a world of nine components; 2026-10-31: `authenticate`'s availability is 135k
   after `split_state` searching each subterm once, the two step obligations computed once
   (`res_equiv_of_inv_both`, `coupleStepsBoth`), and `fuse_q`'s proof abstraction; of it ~50k is
-  `init_inv`'s default `simp` on the mathematics of the key generation, and ~72k the author's bullets) concern
+  `init_inv`'s default `simp`, replaced on 2026-11-02 by `fused_simp` with the support lemmas: 85k in all) concern
   this package.
 - **`by_coupling` and a stateful ideal blocker** (fixed 2026-11-02): `blocker f` maps the fused state of the
   simulator against the real blocker to the ideal blocker's; without it the map is the stateless one. What a
