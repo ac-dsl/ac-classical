@@ -19,7 +19,7 @@ program asking at most `q` questions does; coins are free. The classes are inhab
 (`overhead_vcv`); generated converters and resources, relays, `id`, halves and stacks are presented
 (`presWithin_*`, `resPres_*`, all `@[overhead]`), so `#strength … in vcvQueries` owes no overhead on
 ac-lang's specifications (`ACClassicalTest/VCVio/Strength.lean`). **Games**
-(`ACClassical.VCVio.Game`, ported from AC_DSL): VCVio games, identical until bad for games
+(`ACClassical.VCVio.Game`): VCVio games, identical until bad for games
 answering an interface (VCVio's own needs one uniform spec), simulations, resampling; a generated
 resource accepts a program as its game does (`accept_res`). This is where computational discharges
 are proved: `../ac-schnorr`'s `euf_vcv` (Schnorr's channel, 28 bits at 2^64 queries under a
@@ -88,10 +88,9 @@ class of models whose classical part reads as kernels when its classical registe
 - **VCVio**: `../ac-lang/plans/vcvio-cost.md`, all subtasks landed (2026-10-23/24; the design
   differs from the plan where noted there). Next, when an example needs them: per-port budgets
   (ac-lang first), a weighted cost model. The dependency (subtask 1):
-  VCVio `v4.34.0` (`98dc108`) with PolyFun and cslib, copied built from `../AC_DSL/.lake/packages`
-  into the shared `packagesDir` (same Mathlib `5ed2965`, same shared revisions). Clean
-  `./build.sh test`: 23 s before, 29 s after (the VCVio modules imported are replayed, not
-  rebuilt). A fresh checkout builds VCVio once, for every package.
+  VCVio `v4.34.0` (`98dc108`, an annotated tag) with PolyFun and cslib, required from git by the lakefile
+  (same Mathlib `5ed2965`). Clean `./build.sh test`: 29 s. A fresh checkout builds VCVio once, for every
+  package.
 - **The bare model depends on the language** (ac-otp finding): `ACClassical/KlPMF.lean` imports
   `ACLang.Target.Classical` for the `Uniform`/`Classical`/`CanHold` instances, so anything that
   wants only the model builds ac-lang. Possible fix: the model in a file importing only `AC` and
