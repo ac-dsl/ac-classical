@@ -8,3 +8,4 @@ import ACClassicalTest.Coupling
 import ACClassicalTest.Resource
 import ACClassicalTest.VCVio
 import ACClassicalTest.VCVio.Strength
+import ACClassicalTest.VCVio.Lock

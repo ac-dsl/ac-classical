@@ -80,6 +80,10 @@ class of models whose classical part reads as kernels when its classical registe
   stateful blocker leaves is its own mathematics, after the claim's goals (`ACClassicalTest/Coupling.lean`,
   `wfwd_holds`). Needed a lemma, `Eff.mapAsks_pure` (ac-helpers).
 
+- **A bound that holds only within a budget** (2026-11-03, `ACClassicalTest/VCVio/Lock.lean`): a PIN lock, `q/|F|`
+  within `q` questions (`lock_vcv`, proved by a sum over PINs), two questions telling it from the ideal for certain
+  (`not_universal`), and a pipeline over it priced by `#strength` through an assumption and its discharge. It did not
+  need the `within M` claim syntax (`../ac-lang/plans/security-is-core.md`, subtask 7).
 - **Shapes `by_coupling` covers** (2026-11-02): a plain claim, `c || c'` and `c ^ n` steps proved by `.proof` from
   their parts. A pipeline claim or an adaptive claim is refused by name (`checkClaimShape`), with what proves it
   (`ACClassicalTest/Coupling.lean`, `section shapes`/`adaptive`). Not probed: quantum components, hand-written
