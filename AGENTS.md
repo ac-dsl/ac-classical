@@ -59,6 +59,14 @@ class of models whose classical part reads as kernels when its classical registe
 
 ## Pending
 
+- **`toPMF` is defined once, for any model** (2026-11-05, user's decision): `ACClassical/ToPMF.lean` has the
+  generic `toPMF`, its simp lemmas, the class `ClassicalKernels C` (one field: the coupling theorem) and the
+  generic `res_equiv_of_coupling`/`res_equiv_of_coupling'`; `KlPMF` re-exports the names (`export` in
+  `Eff.lean`) and is an instance (`Coupling.lean`); `couple`, `couple_map`, `by_coupling` use the generic
+  theorems, so they serve any instance (ac-quantum's `QSys` is the second: the pad, unchanged, 44k
+  heartbeats). Not generalised: `couple_inv` (uses `res_equiv_of_inv_both`, kernels), and `toPMF`-level
+  lemmas about `Eff.interp` etc. in ac-schnorr (still KlPMF's, fine).
+
 - **VCVio is retiring the `PMF` API** (found 2026-10-31 by its `usesRetiredProbability` linter, which
   runs in this package because it imports VCVio): 112 declarations of the model, `Eff`, `Run` and the
   bridge mention `PMF` and are recorded in `scripts/nolints.json`. Pinned to VCVio `v4.34.0`

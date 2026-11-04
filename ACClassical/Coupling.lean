@@ -83,16 +83,8 @@ theorem res_equiv_of_coupling (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
         simpa [stateK, PMF.bind_map, Function.comp_def, kernel_answer_close i, kernel_answer_close i',
           PMF.map] using this }
 
-/-- **A coupling**: two classical resources are equivalent when the kernel `κ` commutes with their
-preparations and their steps. -/
-theorem res_equiv_of_coupling' (i : Eff (CIface.empty (C := KlPMF)) (Vals Ts))
-    (h : CIface.Handler CIface.empty O Ts) (i' : Eff (CIface.empty (C := KlPMF)) (Vals Ts'))
-    (h' : CIface.Handler CIface.empty O Ts') (κ : Vals Ts → PMF (Vals Ts'))
-    (init : (toPMF i).bind κ = toPMF i')
-    (step : ∀ j q v, (toPMF (h j q v)).bind (fun p => (κ p.2).map (p.1, ·)) = (κ v).bind fun w => toPMF (h' j q w)) :
-    (h.res i).toConv ≈ (h'.res i').toConv :=
-  res_equiv_of_coupling i h i' h' PMF.pure κ (PMF.bind_pure _) (fun j q v => by simp [PMF.map, Function.comp_def])
-    init fun j q v => by simpa using step j q v
+/-- The classical model reads its classical resources as kernels: the theorem above. -/
+instance : ClassicalKernels KlPMF := ⟨res_equiv_of_coupling⟩
 
 /-- Binding on what `p` can give: continuations that agree there agree. -/
 theorem _root_.PMF.bind_congr_support {α β : Type} {p : PMF α} {f g : α → PMF β}
@@ -342,7 +334,7 @@ elab_rules : tactic
     let init ← `(tactic| simp [$[$st:ident],*, $[$is:ident],*, $[$hs:ident],*])
     match ν with
     | some ν =>
-      evalTactic (← `(tactic| refine res_equiv_of_coupling _ _ _ _ $ν $κ ?_ ?_ ?_ ?_))
+      evalTactic (← `(tactic| refine _root_.ACClassical.res_equiv_of_coupling _ _ _ _ $ν $κ ?_ ?_ ?_ ?_))
       let [a, b, c, d] ← getGoals | throwError "couple: the coupling's equations"
       setGoals [a]; evalTactic (← `(tactic| try ($init:tactic))); let ra ← getGoals
       setGoals [b]; coupleSteps hs ns; let rb ← getGoals
@@ -350,7 +342,7 @@ elab_rules : tactic
       setGoals [d]; coupleSteps hs ns; let rd ← getGoals
       setGoals (ra ++ rb ++ rc ++ rd)
     | none =>
-      evalTactic (← `(tactic| refine res_equiv_of_coupling' _ _ _ _ $κ ?_ ?_))
+      evalTactic (← `(tactic| refine _root_.ACClassical.res_equiv_of_coupling' _ _ _ _ $κ ?_ ?_))
       let [a, b] ← getGoals | throwError "couple: the coupling's equations"
       setGoals [a]; evalTactic (← `(tactic| try ($init:tactic))); let ra ← getGoals
       setGoals [b]; coupleSteps hs ns; let rb ← getGoals

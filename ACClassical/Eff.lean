@@ -6,6 +6,7 @@ In the classical model a classical handler is exactly the `PMF` computation its 
 therefore never unfolds generated morphisms; it rewrites with this and reasons about Lean functions.
 -/
 import ACClassical.KlPMF
+import ACClassical.ToPMF
 import ACLang.Target.Eff.Basic
 
 open CategoryTheory MonoidalCategory AC ACLang
@@ -30,46 +31,7 @@ def ev : (Ts : List (RegTy KlPMF)) → Vals Ts → (ctx (regs Ts) : KlPMF)
     kernel (@Uniform.unif KlPMF _ _ _ _ X _ _ _ (CanHold.uniform X)) u = PMF.uniformOfFintype X :=
   rfl
 
-/-- Classical code that asks nothing, as the `PMF` computation it is: a draw is the uniform
-distribution. -/
-def toPMF {α : Type} : Eff (CIface.empty (C := KlPMF)) α → PMF α
-  | .pure a => PMF.pure a
-  | @Eff.draw _ _ _ _ _ _ _ _ X _ _ _ k => (PMF.uniformOfFintype X).bind fun x => toPMF (k x)
-  | .ask i _ _ => i.elim
-
-@[simp] theorem toPMF_pure {α : Type} (a : α) :
-    toPMF (Eff.pure a : Eff (CIface.empty (C := KlPMF)) α) = PMF.pure a := rfl
-
-@[simp] theorem toPMF_pure' {α : Type} (a : α) :
-    toPMF (pure a : Eff (CIface.empty (C := KlPMF)) α) = PMF.pure a := rfl
-
-@[simp] theorem toPMF_draw {α : Type} (X : Type) [Fintype X] [Nonempty X]
-    (k : X → Eff (CIface.empty (C := KlPMF)) α) :
-    toPMF (.draw X k) = (PMF.uniformOfFintype X).bind fun x => toPMF (k x) := rfl
-
-@[simp] theorem toPMF_bind {α β : Type} (c : Eff (CIface.empty (C := KlPMF)) α)
-    (f : α → Eff (CIface.empty (C := KlPMF)) β) : toPMF (c >>= f) = (toPMF c).bind fun a => toPMF (f a) := by
-  induction c with
-  | pure a => simp [PMF.pure_bind]
-  | draw X k ih => simp only [Eff.draw_bind, toPMF_draw, ih, PMF.bind_bind]
-  | ask i _ _ => exact i.elim
-
-@[simp] theorem toPMF_map {α β : Type} (f : α → β) (c : Eff (CIface.empty (C := KlPMF)) α) :
-    toPMF (f <$> c) = (toPMF c).map f := by
-  rw [← bind_pure_comp, toPMF_bind]
-  simp [PMF.map, Function.comp_def]
-
-@[simp] theorem toPMF_uniform (X : Type) [Fintype X] [Nonempty X] :
-    toPMF (Eff.uniform (I := CIface.empty) X) = PMF.uniformOfFintype X := by
-  simp [Eff.uniform, PMF.bind_pure]
-
-/-- Code asking nothing, lifted to code asking nothing, is the same computation. -/
-@[simp] theorem toPMF_lift {α : Type} (c : Eff (CIface.empty (C := KlPMF)) α) :
-    toPMF (Eff.lift (I := CIface.empty) c) = toPMF c := by
-  induction c with
-  | pure a => rfl
-  | draw X k ih => simp only [Eff.lift, toPMF_draw, ih]
-  | ask i _ _ => exact i.elim
+export ACClassical (toPMF toPMF_pure toPMF_pure' toPMF_draw toPMF_bind toPMF_map toPMF_uniform toPMF_lift)
 
 /-- Reading every register of the state, in the classical model: the branch for the values held. -/
 theorem kernel_readVals {P : Interface KlPMF} [IsEmpty P.Port] {B : KlPMF} :
