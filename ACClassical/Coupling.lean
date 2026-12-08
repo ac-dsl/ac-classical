@@ -14,8 +14,8 @@ register only where the code looks at it (`split_state`). `couple_map f [N, …]
 classical converters and a map between their states (`conv_equiv_of_map`), as availability needs.
 -/
 import ACClassical.Run
-import ACHelpers.Core.Unfold
-import ACHelpers.Fuse.Tactic
+import AC.System.Unfold
+import ACLang.Target.Fuse.Tactic
 
 open CategoryTheory MonoidalCategory AC ACLang
 
