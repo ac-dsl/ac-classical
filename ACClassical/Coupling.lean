@@ -6,7 +6,7 @@ commutes with their preparations and every step: an equation between the `PMF` c
 handlers' code describes — Lean functions, stated port by port. Up to a normaliser `ν` (a kernel
 that makes a state reachable, as `Resource.HomOn`), the steps need commute only from normal states.
 
-With `fuse_q` (ac-helpers), which turns the ideal and the real world of a claim into two classical
+With `fuse_q` (`ACLang.Target.Fuse`), which turns the ideal and the real world of a claim into two classical
 resources on one face, this is a claim's security proof: the coupling, and its equations. The tactic
 `couple κ up to ν [N, …]` does all but the coupling's own mathematics: it fuses both worlds, applies
 the theorem, and computes each equation from the code (`fused_step`), port by port, splitting a state

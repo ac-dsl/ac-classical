@@ -13,6 +13,7 @@ that prove classical claims, and the cost model that measures a distinguisher by
 | `ACClassical.KlPMF` | the model: types and Markov kernels; every type a register, every finite one drawn uniformly |
 | `ACClassical.Eff` | classical code in the model is the `PMF` computation it describes (`kernel_res_step`) |
 | `ACClassical.Run` | a classical converter, run against a resource, is its code run against it |
+| `ACClassical.ToPMF` | `toPMF`, the `PMF` computation of classical code in any model with `ClassicalKernels`: how `ac-quantum` reuses the couplings below |
 | `ACClassical.Coupling` | `couple`, `couple_inv`, `couple_map`, `by_coupling`: two classical resources are equal when a kernel between their states commutes with their code (up to a normaliser, or on an invariant) |
 | `ACClassical.VCVio.*` | the cost model `vcvQueries` and games, below; imported on its own (`import ACClassical.VCVio`) so that the model alone does not load VCVio |
 
@@ -54,17 +55,19 @@ lake build        # or ./build.sh
 ./build.sh test   # the tests: resources, couplings, the VCVio cost model
 ```
 
-Requires `ac-lang`, `ac-helpers` and VCVio (`v4.34.0`, with Mathlib `v4.34.0`).
+Requires `ac-lang` and VCVio (`v4.34.0`, with Mathlib `v4.34.0`).
 
 ## Where it sits
 
 ```
-ac-core  ←  ac-lang  ←  ac-helpers
-                ↖           ↑
-                 ac-classical   (and ac-quantum, planned)
+ac-core  ←  ac-lang  ←  ac-classical  ←  ac-quantum
+                          ↑       ↑           ↑
+                       ac-otp  ac-schnorr   ac-bb84
 ```
-`ac-core` fixes the security model; `ac-lang` is the language; `ac-helpers` is the proof library;
-a model package (`ac-classical`) gives the language its meaning in one model. Each is its own repository.
+`ac-core` fixes the security model; `ac-lang` is the language; a model package gives the language its
+meaning (`ac-classical`: probability, `PMF`; `ac-quantum`: quantum channels, physlib); `ac-otp`,
+`ac-schnorr` and `ac-bb84` are worked examples. Each is its own repository; clone them side by side
+(the `path`s in `lakefile.toml`, and the shared `../ac-core/.lake/packages`).
 
 ## Licence
 

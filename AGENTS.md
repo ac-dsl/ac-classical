@@ -5,6 +5,9 @@ For agents picking up work on the AC stack. The working rules for every package 
 `../ac-core/AGENTS.md` and `../ac-lang/AGENTS.md` (§ Requirements); this file says how ac-classical
 meets it, and what is pending.
 
+`../ac-lang/plans/` was dropped in ac-lang's `89bc91c`; a plan named below is read there with
+`git show 89bc91c~1:plans/X.md`.
+
 ## State
 
 The classical model `ACClassical.KlPMF`: types and Markov kernels, an `AC.Model` (every type a
@@ -25,10 +28,10 @@ resource accepts a program as its game does (`accept_res`). This is where comput
 are proved: `../ac-schnorr`'s `euf_vcv` (Schnorr's channel, 29 bits at 2^64 queries under a
 declared estimate) is the first.
 
-**Couplings** (`ACClassical.Coupling`, `../ac-lang/plans/fast-proofs.md` phase 3, 2026-10-24;
+**Couplings** (`ACClassical.Coupling`, `fast-proofs.md` phase 3, 2026-10-24;
 Claude): two classical resources are equivalent when a kernel between their states commutes with
-their code, up to a normaliser (`res_equiv_of_coupling`, `res_equiv_of_coupling'`). With ac-helpers'
-fusion (so ac-classical requires ac-helpers, the stack's layout) this is a claim's proof: `couple κ
+their code, up to a normaliser (`res_equiv_of_coupling`, `res_equiv_of_coupling'`). With ac-lang's
+fusion (`ACLang.Target.Fuse`) this is a claim's proof: `couple κ
 up to ν [N, …]` (two worlds), `couple_map f [N, …]` (two converters, for availability), `by_coupling`
 (both, for `c.statement`). They fuse, apply the theorem, split ports (`split_port`) and the state where
 the code looks at it (`split_state`, from the `match` patterns), and compute with `fused_simp`; what
@@ -86,7 +89,7 @@ class of models whose classical part reads as kernels when its classical registe
 - **`by_coupling` and a stateful ideal blocker** (fixed 2026-11-02): `blocker f` maps the fused state of the
   simulator against the real blocker to the ideal blocker's; without it the map is the stateless one. What a
   stateful blocker leaves is its own mathematics, after the claim's goals (`ACClassicalTest/Coupling.lean`,
-  `wfwd_holds`). Needed a lemma, `Eff.mapAsks_pure` (ac-helpers).
+  `wfwd_holds`). Needed a lemma, `Eff.mapAsks_pure` (`ACLang.Target.Fuse.Rename`).
 
 - **A bound that holds only within a budget** (2026-11-03, `ACClassicalTest/VCVio/Lock.lean`): a PIN lock, `q/|F|`
   within `q` questions (`lock_vcv`, proved by a sum over PINs), two questions telling it from the ideal for certain
@@ -95,7 +98,7 @@ class of models whose classical part reads as kernels when its classical registe
 - **Shapes `by_coupling` covers** (2026-11-02): a plain claim, `c || c'` and `c ^ n` steps proved by `.proof` from
   their parts. A pipeline claim or an adaptive claim is refused by name (`checkClaimShape`), with what proves it
   (`ACClassicalTest/Coupling.lean`, `section shapes`/`adaptive`). Not probed: quantum components, hand-written
-  converters in a world (`fuse_q`'s "fold did not finish"; tests belong to ACHelpersTest, B4).
+  converters in a world (`fuse_q`'s "fold did not finish"; tests belong to `ACLangTest`, B4).
 
 - **VCVio**: `../ac-lang/plans/vcvio-cost.md`, all subtasks landed (2026-10-23/24; the design
   differs from the plan where noted there). Next, when an example needs them: per-port budgets
