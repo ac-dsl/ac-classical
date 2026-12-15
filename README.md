@@ -51,11 +51,13 @@ category of Mathlib's `PMF`, which stays; but the bridge (`ACClassical.VCVio.*`)
 ## Building
 
 ```
-lake build        # or ./build.sh
+./build.sh        # fetches Mathlib's cache on first run, shows only diagnostics
 ./build.sh test   # the tests: resources, couplings, the VCVio cost model
 ```
 
-Requires `ac-lang` and VCVio (`v4.34.0`, with Mathlib `v4.34.0`).
+If you run `lake build` directly or open the repository in an editor before building, run
+`lake exe cache get` first so Lake does not compile Mathlib from source. Requires `ac-lang` and
+VCVio (`v4.34.0`, with Mathlib `v4.34.0`).
 
 ## Where it sits
 
